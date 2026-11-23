@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { MAGNETS, getMagnet } from "@/lib/magnets";
 import MagnetShell from "@/components/magnets/MagnetShell";
 import SystemMagnet from "@/components/magnets/SystemMagnet";
+import BriefMagnet from "@/components/magnets/BriefMagnet";
 
 export const dynamicParams = false;
 
@@ -22,6 +23,7 @@ export async function generateMetadata({ params }: { params: Promise<{ keyword: 
 
 const BODY: Record<string, React.ComponentType<{ keyword: string }>> = {
   system: SystemMagnet,
+  brief: BriefMagnet,
 };
 
 export default async function MagnetPage({ params }: { params: Promise<{ keyword: string }> }) {

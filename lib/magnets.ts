@@ -20,6 +20,13 @@ export const MAGNETS: MagnetMeta[] = [
     description:
       "Grok writes. Rik films. Claude edits. The real pipeline behind the RikGPT shorts, in eight steps you can copy.",
   },
+  {
+    keyword: "brief",
+    title: "One prompt is a lie. Here's the brief and the critic.",
+    kicker: "From the video The One-Prompt Lie",
+    description:
+      "The 10-section brief template and the critic rules behind every RikGPT motion graphic, with starter prompts, the receipt and the costs.",
+  },
 ];
 
 for (const m of MAGNETS) {
