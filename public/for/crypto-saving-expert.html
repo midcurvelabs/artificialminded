@@ -1,0 +1,998 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CSE Content OS</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,500..900&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: a trading-terminal desk. One live loop up top, then people, then swimlanes per workflow, then the learning loop. Amber = a person decides, teal = an agent works, violet = the system learns, coral = manual copy-paste pain. */
+:root{
+  --bg:#0a0e13; --panel:#10161e; --raise:#151c26; --line:#212b37; --line-2:#2c3846;
+  --ink:#e7ebf1; --muted:#8c97a6; --faint:#5b6676;
+  --human:#ffb23e; --human-soft:rgba(255,178,62,.12);
+  --agent:#3fd0be; --agent-soft:rgba(63,208,190,.10);
+  --learn:#9aa4ff; --learn-soft:rgba(154,164,255,.12);
+  --pain:#ff7a5c; --pain-soft:rgba(255,122,92,.11);
+  --f-display:"Archivo","Arial Narrow",Arial,sans-serif;
+  --f-body:"IBM Plex Sans",-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  --step--1:.8125rem; --step-0:1rem; --step-1:1.1875rem; --step-2:1.5rem; --step-3:2.125rem; --step-4:clamp(2.25rem,5.2vw,4rem);
+  --r:6px;
+  color-scheme:dark;
+}
+@media (prefers-color-scheme: light){
+  :root:not([data-theme="dark"]){
+    --bg:#eef1f4; --panel:#ffffff; --raise:#f6f8fa; --line:#d9dee5; --line-2:#c6cdd6;
+    --ink:#0f1620; --muted:#556070; --faint:#8893a2;
+    --human:#b76400; --human-soft:rgba(183,100,0,.10);
+    --agent:#00796e; --agent-soft:rgba(0,121,110,.09);
+    --learn:#4b56c4; --learn-soft:rgba(75,86,196,.10);
+    --pain:#c1442c; --pain-soft:rgba(193,68,44,.09);
+    color-scheme:light;
+  }
+}
+:root[data-theme="light"]{
+  --bg:#eef1f4; --panel:#ffffff; --raise:#f6f8fa; --line:#d9dee5; --line-2:#c6cdd6;
+  --ink:#0f1620; --muted:#556070; --faint:#8893a2;
+  --human:#b76400; --human-soft:rgba(183,100,0,.10);
+  --agent:#00796e; --agent-soft:rgba(0,121,110,.09);
+  --learn:#4b56c4; --learn-soft:rgba(75,86,196,.10);
+  --pain:#c1442c; --pain-soft:rgba(193,68,44,.09);
+  color-scheme:light;
+}
+
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 var(--step-0)/1.55 var(--f-body);-webkit-font-smoothing:antialiased}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+.wrap{max-width:1240px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1,h2,h3{font-family:var(--f-display);font-stretch:112%;margin:0;text-wrap:balance;letter-spacing:-.01em}
+h2{font-size:var(--step-3);font-weight:800;line-height:1.05}
+h3{font-size:var(--step-1);font-weight:700;line-height:1.2}
+p{margin:0}
+.mono{font-family:var(--f-mono)}
+.label{font:500 .72rem/1.2 var(--f-mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--human);outline-offset:2px;border-radius:3px}
+
+/* top bar */
+.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.bar .wrap{display:flex;align-items:center;gap:20px;height:52px}
+.brand{font:600 .9rem/1 var(--f-mono);letter-spacing:.06em;display:flex;align-items:center;gap:10px;white-space:nowrap}
+.brand b{display:inline-grid;place-items:center;width:24px;height:24px;border:1.5px solid var(--human);color:var(--human);border-radius:4px;font-size:.7rem}
+.bar nav{display:flex;gap:4px;margin-left:auto;overflow-x:auto;scrollbar-width:none}
+.bar nav a{font:500 .74rem/1 var(--f-mono);letter-spacing:.08em;text-transform:uppercase;text-decoration:none;color:var(--muted);padding:8px 10px;border-radius:4px;white-space:nowrap}
+.bar nav a:hover{color:var(--ink);background:var(--raise)}
+.status{font:500 .7rem/1 var(--f-mono);color:var(--agent);display:flex;align-items:center;gap:6px;white-space:nowrap}
+.status i{width:7px;height:7px;border-radius:50%;background:var(--agent);box-shadow:0 0 0 0 var(--agent);animation:ping 2.4s infinite}
+@keyframes ping{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--agent) 60%,transparent)}70%{box-shadow:0 0 0 8px transparent}100%{box-shadow:0 0 0 0 transparent}}
+
+/* hero */
+.hero{padding-block:44px 8px}
+.hero-grid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:28px;align-items:center}
+.hero h1{font-size:var(--step-4);font-weight:850;line-height:.98;margin:14px 0 18px}
+.hero h1 em{font-style:normal;color:var(--human)}
+.hero .lede{font-size:var(--step-1);color:var(--muted);max-width:34em;line-height:1.5}
+.hero .lede b{color:var(--ink);font-weight:500}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;margin-top:26px}
+.kpi{background:var(--panel);padding:12px 14px;min-width:0}
+.kpi .v{font:700 1.45rem/1.1 var(--f-display);font-stretch:100%;font-variant-numeric:tabular-nums;margin-top:6px}
+.kpi .v s{color:var(--faint);text-decoration-thickness:1px;font-weight:500}
+.kpi .v .arrow{color:var(--faint);font-weight:400;margin:0 4px}
+.kpi .v .to{color:var(--human)}
+.kpi .v .to.a{color:var(--agent)}
+.kpi .v .to.l{color:var(--learn)}
+
+.stage{position:relative;height:500px;border:1px solid var(--line);border-radius:10px;overflow:hidden;
+  background:
+   radial-gradient(60% 55% at 50% 52%,color-mix(in srgb,var(--learn) 10%,transparent),transparent 70%),
+   linear-gradient(var(--panel),var(--bg))}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.stage .tl{position:absolute;inset:0;pointer-events:none}
+.st{position:absolute;transform:translate(-50%,-50%);text-align:center;white-space:nowrap;transition:opacity .3s}
+.st .n{font:700 .82rem/1.1 var(--f-display);font-stretch:100%;letter-spacing:.01em;padding:4px 8px;border-radius:4px;background:color-mix(in srgb,var(--bg) 78%,transparent);border:1px solid var(--line-2)}
+.st .k{font:500 .62rem/1 var(--f-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-top:4px}
+.st.human .n{border-color:var(--human);color:var(--human)}
+.st.agent .n{color:var(--agent)}
+.st.learn .n{color:var(--learn)}
+.stage-cap{position:absolute;left:14px;right:14px;bottom:12px;display:flex;justify-content:space-between;gap:12px;font:500 .68rem/1.3 var(--f-mono);color:var(--muted);letter-spacing:.04em;pointer-events:none}
+.stage-cap span:last-child{text-align:right}
+.stage-head{position:absolute;left:14px;top:12px;font:500 .68rem/1.3 var(--f-mono);color:var(--muted);letter-spacing:.08em;text-transform:uppercase;pointer-events:none}
+.fallback{position:absolute;inset:0;display:none}
+.stage.nogl .fallback{display:block}
+.stage.nogl canvas,.stage.nogl .tl{display:none}
+
+/* ticker */
+.ticker{margin-top:28px;border-block:1px solid var(--line);background:var(--panel);overflow:hidden}
+.ticker-track{display:flex;gap:44px;padding-block:10px;width:max-content;animation:tick 48s linear infinite}
+.tk{font:500 .78rem/1 var(--f-mono);white-space:nowrap;color:var(--muted);display:flex;gap:10px;align-items:center}
+.tk b{color:var(--ink);font-weight:600}
+.tk .up{color:var(--agent)}
+.tk .gate{color:var(--human)}
+.tk .est{font-size:.62rem;letter-spacing:.1em;border:1px solid var(--line-2);border-radius:3px;padding:2px 4px;color:var(--faint)}
+@keyframes tick{to{transform:translateX(-50%)}}
+
+/* sections */
+section.block{padding-block:72px 8px}
+.sec-head{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:28px;align-items:end;margin-bottom:28px}
+.sec-head p{color:var(--muted);max-width:38em}
+.sec-head .label{display:block;margin-bottom:12px;color:var(--human)}
+
+/* legend */
+.legend{display:flex;flex-wrap:wrap;gap:8px 18px;padding:14px 16px;border:1px solid var(--line);border-radius:var(--r);background:var(--panel)}
+.lg{display:flex;align-items:center;gap:8px;font-size:var(--step--1);color:var(--muted)}
+.sw{width:22px;height:14px;border-radius:3px;border:1.5px solid var(--line-2);background:var(--raise);flex:none}
+.sw.human{border-color:var(--human);background:var(--human-soft)}
+.sw.gate{border:2px solid var(--human);background:var(--human-soft);box-shadow:inset 0 0 0 2px var(--panel)}
+.sw.agent{border-color:var(--agent);background:var(--agent-soft)}
+.sw.learn{border-color:var(--learn);background:var(--learn-soft)}
+.sw.pain{border-color:var(--pain);background:var(--pain-soft);border-style:dashed}
+.sw.tool{border-style:solid}
+.legend .sep{width:1px;align-self:stretch;background:var(--line)}
+.src{display:inline-flex;align-items:center;gap:5px;font:500 .64rem/1 var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.src::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--faint)}
+.src.said::before{background:var(--ink)}
+.src.prop::before{background:transparent;border:1.5px solid var(--ink)}
+.src.tbc::before{background:transparent;border:1.5px dashed var(--muted)}
+
+/* people */
+.people{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.person{border:1px solid var(--line);border-radius:var(--r);background:var(--panel);padding:18px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.person header{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.person .role{color:var(--muted);font-size:var(--step--1);margin-top:2px}
+.avatar{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font:700 .9rem/1 var(--f-display);border:1.5px solid var(--human);color:var(--human);flex:none}
+.row-l{font:500 .62rem/1 var(--f-mono);letter-spacing:.12em;text-transform:uppercase;color:var(--faint);margin-bottom:4px}
+.person p{font-size:.92rem;line-height:1.45}
+.touches{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font:500 .7rem/1 var(--f-mono);padding:5px 7px;border-radius:4px;border:1px solid var(--human);color:var(--human);background:var(--human-soft)}
+.person .foot{margin-top:auto;padding-top:10px;border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:8px}
+.count{font:600 .78rem/1 var(--f-mono);font-variant-numeric:tabular-nums;color:var(--muted)}
+.count b{color:var(--human)}
+.agents{margin-top:14px;border:1px solid color-mix(in srgb,var(--agent) 40%,var(--line));background:linear-gradient(90deg,var(--agent-soft),transparent 70%),var(--panel);border-radius:var(--r);padding:16px 18px;display:grid;grid-template-columns:minmax(0,260px) minmax(0,1fr);gap:18px;align-items:center}
+.agents h3{color:var(--agent)}
+.agents .role{color:var(--muted);font-size:var(--step--1);margin-top:4px}
+.agent-chips{display:flex;flex-wrap:wrap;gap:8px}
+.agent-chips span{font:500 .74rem/1 var(--f-mono);padding:7px 9px;border-radius:4px;border:1px solid color-mix(in srgb,var(--agent) 55%,transparent);color:var(--agent)}
+
+/* workflows */
+.controls{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:14px}
+.tabs{display:flex;gap:4px;flex-wrap:wrap}
+.tabs button,.seg button,.play{font:500 .8rem/1 var(--f-mono);letter-spacing:.03em;cursor:pointer;color:var(--muted);background:transparent;border:1px solid var(--line-2);border-radius:5px;padding:9px 12px}
+.tabs button[aria-selected="true"]{color:var(--ink);border-color:var(--ink);background:var(--raise)}
+.tabs button small{color:var(--faint);margin-left:6px;font-size:.66rem;letter-spacing:.08em;text-transform:uppercase}
+.right-ctrl{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.seg{display:inline-flex;border:1px solid var(--line-2);border-radius:6px;padding:3px;gap:3px;background:var(--panel)}
+.seg button{border:0;padding:8px 12px}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+.seg button[data-v="after"][aria-pressed="true"]{background:var(--human);color:#1a1205}
+.play{color:var(--ink)}
+.play:hover,.tabs button:hover{border-color:var(--muted)}
+
+.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:var(--r) var(--r) 0 0;overflow:hidden}
+.metric{background:var(--panel);padding:12px 14px;min-width:0}
+.metric .v{font:700 1.6rem/1 var(--f-display);font-stretch:100%;font-variant-numeric:tabular-nums;margin-top:8px;transition:color .3s}
+.metric .v small{font:500 .72rem/1 var(--f-mono);color:var(--faint);margin-left:6px}
+.metric.human .v{color:var(--human)} .metric.pain .v{color:var(--pain)} .metric.learn .v{color:var(--learn)}
+
+.board-wrap{border:1px solid var(--line);border-top:0;border-radius:0 0 var(--r) var(--r);background:
+  repeating-linear-gradient(90deg,transparent 0 47px,color-mix(in srgb,var(--line) 45%,transparent) 47px 48px),var(--bg);overflow-x:auto;position:relative}
+.board{position:relative;display:grid;min-width:880px;padding:18px 18px 64px 0;row-gap:12px}
+.board svg.wires{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.lane-h{position:sticky;left:0;z-index:2;display:flex;flex-direction:column;justify-content:center;gap:3px;padding:0 14px 0 16px;background:linear-gradient(90deg,var(--bg) 80%,transparent);border-right:1px solid var(--line);min-height:84px}
+.lane-h b{font:700 .9rem/1.15 var(--f-display);font-stretch:100%}
+.lane-h span{font:500 .62rem/1.2 var(--f-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--faint)}
+.lane-h.sys b{color:var(--agent)}
+.lane-h.tools b{color:var(--muted)}
+.lane-bg{grid-column:1/-1;border-block:1px dashed color-mix(in srgb,var(--line) 70%,transparent);pointer-events:none;z-index:0;margin-inline:0}
+.node{position:relative;z-index:1;align-self:center;margin:0 10px;text-align:left;cursor:pointer;color:var(--ink);font:inherit;background:var(--raise);border:1.5px solid var(--line-2);border-radius:6px;padding:10px 11px 9px;min-height:76px;display:flex;flex-direction:column;gap:4px;transition:transform .25s,box-shadow .25s,border-color .25s,background .25s;animation:rise .5s both;animation-delay:calc(var(--i)*55ms)}
+@keyframes rise{from{transform:translateY(6px);opacity:.35}to{transform:none;opacity:1}}
+.node:hover{transform:translateY(-2px)}
+.node .t{font:600 .86rem/1.2 var(--f-body)}
+.node .s{font-size:.74rem;line-height:1.3;color:var(--muted)}
+.node .code{font:500 .6rem/1 var(--f-mono);letter-spacing:.1em;color:var(--faint);display:flex;justify-content:space-between;gap:6px;align-items:center}
+.node.human{border-color:var(--human);background:var(--human-soft)}
+.node.gate{border:2px solid var(--human);background:var(--human-soft);box-shadow:0 0 0 4px color-mix(in srgb,var(--human) 14%,transparent)}
+.node.gate::after{content:"YOU DECIDE";position:absolute;top:-9px;right:8px;font:600 .56rem/1 var(--f-mono);letter-spacing:.12em;background:var(--human);color:#1a1205;padding:3px 5px;border-radius:3px}
+.node.agent{border-color:color-mix(in srgb,var(--agent) 70%,transparent);background:var(--agent-soft)}
+.node.learn{border-color:color-mix(in srgb,var(--learn) 75%,transparent);background:var(--learn-soft)}
+.node.pain{border-color:var(--pain);border-style:dashed;background:var(--pain-soft)}
+.node.tool{border-color:var(--line-2)}
+.node.unknown{border-style:dashed;border-color:var(--line-2);background:transparent}
+.node.lit{box-shadow:0 0 0 3px color-mix(in srgb,var(--ink) 28%,transparent),0 10px 30px -12px color-mix(in srgb,var(--ink) 40%,transparent)}
+.node.gate.lit{box-shadow:0 0 0 5px color-mix(in srgb,var(--human) 40%,transparent),0 0 34px -4px var(--human)}
+.node[aria-pressed="true"]{outline:2px solid var(--ink);outline-offset:3px}
+.node .lane-tag{display:none}
+.wire{fill:none;stroke:var(--line-2);stroke-width:1.6;transition:stroke .3s}
+.wire.lit{stroke:var(--ink);stroke-dasharray:6 6;animation:flow .6s linear infinite}
+.wire.loop{stroke:var(--learn);stroke-dasharray:5 5;animation:flow 1.4s linear infinite reverse}
+.wire.note{stroke:var(--human)}
+@keyframes flow{to{stroke-dashoffset:-24}}
+.wire-label{font:500 10.5px/1 var(--f-mono);fill:var(--learn);letter-spacing:.04em}
+.wire-label.note{fill:var(--human)}
+.wire-label-bg{fill:var(--bg)}
+.ah{fill:var(--line-2)} .ah.loop{fill:var(--learn)} .ah.note{fill:var(--human)}
+
+.below{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:14px;margin-top:14px}
+.summary,.detail{border:1px solid var(--line);border-radius:var(--r);background:var(--panel);padding:16px 18px;min-width:0}
+.summary p{color:var(--ink)}
+.summary .loopnote{margin-top:10px;font:500 .78rem/1.45 var(--f-mono);color:var(--learn)}
+.detail h3{margin:8px 0 6px}
+.detail .meta{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
+.kind{font:600 .62rem/1 var(--f-mono);letter-spacing:.1em;text-transform:uppercase;padding:4px 6px;border-radius:3px;border:1px solid var(--line-2);color:var(--muted)}
+.kind.human,.kind.gate{color:var(--human);border-color:var(--human)}
+.kind.agent{color:var(--agent);border-color:var(--agent)}
+.kind.learn{color:var(--learn);border-color:var(--learn)}
+.kind.pain{color:var(--pain);border-color:var(--pain)}
+.detail dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px;margin:12px 0 0;font-size:.9rem}
+.detail dt{font:500 .64rem/1.9 var(--f-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--faint)}
+.detail dd{margin:0}
+
+/* feedback */
+.loop-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:center}
+.ring-box{position:relative;max-width:540px;width:100%;margin:0 auto;aspect-ratio:1/1}
+.ring-box svg{width:100%;height:100%;overflow:visible}
+.ring-track{fill:none;stroke:var(--line);stroke-width:18}
+.ring-flow{fill:none;stroke:var(--learn);stroke-width:2;stroke-dasharray:3 9;animation:flow 2.2s linear infinite reverse}
+.ring-arc{fill:none;stroke-width:18;stroke-linecap:butt;opacity:.9}
+.rs circle.dot{stroke-width:2}
+.rs text{font-family:var(--f-mono)}
+.rs .rn{font:700 15px var(--f-display);fill:var(--ink)}
+.rs .rk{font:500 10px var(--f-mono);letter-spacing:.1em;fill:var(--muted)}
+.ring-center .big{font:800 30px var(--f-display);fill:var(--ink)}
+.ring-center .sm{font:500 11px var(--f-mono);fill:var(--muted);letter-spacing:.08em}
+.pulse{fill:var(--learn)}
+.cadence{display:grid;gap:12px}
+.cad{border:1px solid var(--line);border-radius:var(--r);background:var(--panel);padding:16px 18px;display:grid;grid-template-columns:96px minmax(0,1fr);gap:14px}
+.cad .when{font:700 .78rem/1.25 var(--f-mono);color:var(--learn);letter-spacing:.04em;text-transform:uppercase}
+.cad .when span{display:block;color:var(--faint);font-weight:500;margin-top:6px;font-size:.66rem;letter-spacing:.1em}
+.cad h3{font-size:1.02rem;margin-bottom:4px}
+.cad p{color:var(--muted);font-size:.92rem}
+.cad .who{margin-top:8px;display:flex;flex-wrap:wrap;gap:6px}
+
+.mem{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:14px;margin-top:28px}
+.tree{border:1px solid var(--line);border-radius:var(--r);background:var(--panel);padding:16px 18px;font:400 .84rem/1.8 var(--f-mono);overflow-x:auto;min-width:0}
+.tree .root{color:var(--agent);font-weight:600}
+.tree .ln{display:grid;grid-template-columns:auto minmax(150px,auto) minmax(0,1fr);gap:10px;white-space:nowrap}
+.tree .ln .br{color:var(--faint)}
+.tree .ln .f{color:var(--ink)}
+.tree .ln .c{color:var(--muted);white-space:normal}
+.weekend{border:1px solid color-mix(in srgb,var(--human) 45%,var(--line));border-radius:var(--r);padding:16px 18px;background:linear-gradient(160deg,var(--human-soft),transparent 60%),var(--panel)}
+.weekend h3{margin:8px 0 6px}
+.weekend p{color:var(--muted);font-size:.94rem}
+.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:14px}
+.day{border:1px solid var(--line);border-radius:4px;padding:8px 4px 7px;text-align:center;font:500 .66rem/1.2 var(--f-mono);color:var(--muted);background:var(--raise)}
+.day i{display:block;height:6px;border-radius:2px;margin:6px 4px 0;background:var(--human)}
+.day.we i{background:var(--agent)}
+.day.we{border-color:color-mix(in srgb,var(--agent) 50%,var(--line))}
+.days-key{display:flex;gap:14px;margin-top:8px;font-size:.78rem;color:var(--muted);flex-wrap:wrap}
+.days-key span{display:flex;align-items:center;gap:6px}
+.days-key b{width:14px;height:6px;border-radius:2px;background:var(--human)}
+.days-key b.a{background:var(--agent)}
+
+footer{margin-top:80px;border-top:1px solid var(--line);padding-block:24px 40px;color:var(--muted);font-size:var(--step--1)}
+footer .wrap{display:flex;flex-wrap:wrap;gap:12px 28px;justify-content:space-between}
+footer p{max-width:60em}
+
+/* creators: one engine, many creators */
+.engine{border:1px solid color-mix(in srgb,var(--agent) 45%,var(--line));background:linear-gradient(90deg,var(--agent-soft),transparent 75%),var(--panel);border-radius:var(--r);padding:16px 18px;display:grid;grid-template-columns:minmax(0,240px) minmax(0,1fr);gap:16px;align-items:center}
+.engine h3{color:var(--agent)}
+.engine .role{color:var(--muted);font-size:var(--step--1);margin-top:4px}
+.slots{position:relative;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:34px}
+.slots::before{content:"";position:absolute;top:-18px;left:12.5%;right:12.5%;height:2px;background:var(--line-2)}
+.slot{position:relative;border:1px solid var(--line);border-radius:var(--r);background:var(--panel);padding:16px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.slot::before{content:"";position:absolute;top:-35px;left:50%;width:2px;height:34px;background:var(--line-2)}
+.slot.live::before{background:repeating-linear-gradient(180deg,var(--agent) 0 5px,transparent 5px 10px);background-size:2px 20px;animation:drip 1s linear infinite}
+@keyframes drip{to{background-position:0 20px}}
+.slot.live{border-color:var(--human);box-shadow:0 0 0 4px var(--human-soft)}
+.slot.next{border-style:dashed;background:transparent}
+.slot header{display:flex;align-items:center;gap:10px}
+.slot .avatar{width:32px;height:32px;font-size:.8rem}
+.slot.next .avatar{border-style:dashed;border-color:var(--line-2);color:var(--muted)}
+.slot .state{font:600 .6rem/1 var(--f-mono);letter-spacing:.12em;text-transform:uppercase;color:var(--human);margin-top:3px}
+.slot.next .state{color:var(--faint)}
+.slot .files{font:400 .76rem/1.7 var(--f-mono);color:var(--muted)}
+.slot .files b{color:var(--ink);font-weight:500}
+.slot .touches{margin-top:auto}
+.slot.next .chip{border-style:dashed;background:transparent}
+.cross{margin-top:16px;border:1px solid color-mix(in srgb,var(--learn) 45%,var(--line));border-radius:var(--r);background:linear-gradient(90deg,var(--learn-soft),transparent 80%),var(--panel);padding:16px 18px;display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:18px;align-items:center}
+.cross h3{color:var(--learn);font-size:1.02rem;margin-bottom:4px}
+.cross p{color:var(--muted);font-size:.92rem}
+.relay{position:relative;height:56px}
+.relay .rail{position:absolute;left:4%;right:4%;top:22px;height:2px;background:color-mix(in srgb,var(--learn) 35%,transparent)}
+.relay .hop{position:absolute;top:15px;transform:translateX(-50%);text-align:center;font:500 .64rem/1 var(--f-mono);letter-spacing:.06em;color:var(--muted);white-space:nowrap}
+.relay .hop i{display:block;width:16px;height:16px;margin:0 auto 9px;border-radius:50%;border:2px solid var(--learn);background:var(--bg)}
+.relay .hop.gate i{border-color:var(--human)}
+.relay .spark{position:absolute;top:17px;left:4%;width:12px;height:12px;border-radius:50%;background:var(--learn);box-shadow:0 0 14px var(--learn);animation:relay 5s ease-in-out infinite}
+@keyframes relay{0%{left:4%}45%{left:50%}55%{left:50%}100%{left:93%}}
+.onboard{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;margin-top:16px}
+.onboard div{background:var(--panel);padding:14px 16px;min-width:0}
+.onboard .n{font:600 .7rem/1 var(--f-mono);color:var(--human);letter-spacing:.1em}
+.onboard p{font-size:.9rem;margin-top:8px}
+@media (max-width:980px){.engine,.cross{grid-template-columns:minmax(0,1fr)}.slots,.onboard{grid-template-columns:repeat(2,minmax(0,1fr))}.slots::before,.slot::before{display:none}.slots{margin-top:16px}}
+@media (max-width:720px){.slots,.onboard{grid-template-columns:minmax(0,1fr)}.relay .hop{font-size:.56rem}}
+
+/* responsive */
+@media (max-width:980px){
+  .hero-grid,.sec-head,.loop-grid,.mem,.below{grid-template-columns:minmax(0,1fr)}
+  .people{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .stage{height:420px}
+  .agents{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:720px){
+  .bar nav{display:none}
+  .status{margin-left:auto}
+  .people{grid-template-columns:minmax(0,1fr)}
+  .metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .kpis{grid-template-columns:minmax(0,1fr)}
+  .stage{height:360px}
+  .st .k{display:none}
+  .board-wrap{overflow:visible;background:var(--bg)}
+  .board{display:flex;flex-direction:column;min-width:0;padding:16px 14px 16px 30px;row-gap:0;gap:14px}
+  .board::before{content:"";position:absolute;left:15px;top:24px;bottom:24px;width:2px;background:var(--line-2)}
+  .board svg.wires,.lane-h,.lane-bg{display:none}
+  .node{margin:0;min-height:0;align-self:stretch}
+  .node::before{content:"";position:absolute;left:-20px;top:18px;width:10px;height:10px;border-radius:50%;background:var(--bg);border:2px solid var(--line-2)}
+  .node.human::before,.node.gate::before{border-color:var(--human)}
+  .node.agent::before{border-color:var(--agent)}
+  .node.learn::before{border-color:var(--learn)}
+  .node.pain::before{border-color:var(--pain)}
+  .node .lane-tag{display:inline}
+  .cad{grid-template-columns:minmax(0,1fr)}
+  .tree .ln{grid-template-columns:auto minmax(0,1fr)}
+  .tree .ln .c{grid-column:2;margin-top:-6px;margin-bottom:6px}
+  h2{font-size:1.75rem}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+  html{scroll-behavior:auto}
+  .ticker-track{flex-wrap:wrap;width:auto}
+}
+</style>
+</head>
+<body>
+
+<header class="bar">
+  <div class="wrap">
+    <div class="brand"><b>CSE</b>CONTENT&nbsp;OS</div>
+    <nav aria-label="Sections">
+      <a href="#loop">The loop</a>
+      <a href="#people">People</a>
+      <a href="#flows">Workflows</a>
+      <a href="#learning">Learning</a>
+      <a href="#creators">Creators</a>
+    </nav>
+    <div class="status"><i></i>MAP · NOV 2026</div>
+  </div>
+</header>
+
+<main>
+<section class="hero" id="loop">
+  <div class="wrap hero-grid">
+    <div>
+      <span class="label">Operating map · CryptoSavingsExpert</span>
+      <h1>One loop. <em>You decide.</em> Agents do the rest.</h1>
+      <p class="lede">Today every post and video passes through someone's hands at every step. With the system, <b>people stay at the start and at the approval gates</b>, agents do the copy-paste work in between, and every approval, edit and result teaches the next round.</p>
+      <div class="kpis" role="list">
+        <div class="kpi" role="listitem"><div class="label">Steps done by a person · X posts</div><div class="v"><s>5</s><span class="arrow">→</span><span class="to">3</span></div></div>
+        <div class="kpi" role="listitem"><div class="label">Copy-paste hand-offs</div><div class="v"><s>3</s><span class="arrow">→</span><span class="to a">0</span></div></div>
+        <div class="kpi" role="listitem"><div class="label">Learning loops</div><div class="v"><span class="to l">3</span> <small class="mono" style="font-size:.7rem;color:var(--muted)">post · batch · month</small></div></div>
+      </div>
+    </div>
+    <div class="stage" id="stage" aria-label="Animated diagram of the content loop: inputs, agents draft, compliance check, you approve, publish, measure, learn, and back to drafting.">
+      <canvas id="gl"></canvas>
+      <div class="tl" id="labels"></div>
+      <div class="stage-head">Live view · the content loop</div>
+      <div class="stage-cap"><span>● amber gate = you approve · items you drop fall out</span><span>violet = what it learns, fed back in</span></div>
+      <svg class="fallback" viewBox="0 0 600 500" aria-hidden="true">
+        <ellipse cx="300" cy="250" rx="230" ry="120" fill="none" stroke="var(--learn)" stroke-width="2" stroke-dasharray="4 8"/>
+        <g font-family="IBM Plex Mono, monospace" font-size="12" text-anchor="middle" fill="var(--ink)">
+          <text x="300" y="120">Inputs</text><text x="510" y="200" fill="var(--agent)">Agents draft</text><text x="500" y="320" fill="var(--agent)">Compliance</text>
+          <text x="300" y="390" fill="var(--human)">You approve</text><text x="100" y="320" fill="var(--agent)">Publish</text><text x="90" y="200" fill="var(--learn)">Measure</text><text x="190" y="128" fill="var(--learn)">Learn</text>
+        </g>
+      </svg>
+    </div>
+  </div>
+  <div class="ticker" aria-label="Estimated time per week, before and after. Estimates to replace with your real hours.">
+    <div class="ticker-track" id="ticker"></div>
+  </div>
+</section>
+
+<section class="block">
+  <div class="wrap">
+    <div class="legend" aria-label="Legend">
+      <div class="lg"><span class="sw human"></span>A person does it</div>
+      <div class="lg"><span class="sw gate"></span>Approval gate: you decide</div>
+      <div class="lg"><span class="sw agent"></span>An agent does it</div>
+      <div class="lg"><span class="sw learn"></span>The system learns</div>
+      <div class="lg"><span class="sw pain"></span>Manual copy-paste</div>
+      <div class="lg"><span class="sw tool"></span>A tool someone operates</div>
+      <span class="sep" aria-hidden="true"></span>
+      <div class="lg"><span class="src said">Said on the call</span></div>
+      <div class="lg"><span class="src prop">Proposed</span></div>
+      <div class="lg"><span class="src tbc">To confirm with you</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="block" id="people" style="padding-top:56px">
+  <div class="wrap">
+    <div class="sec-head">
+      <div><span class="label">01 · Who is in the loop</span><h2>Three people now. Every creator next.</h2></div>
+      <p>Each person keeps the part only they can do: the research, the recording, the look and the rules. The counter shows how many steps each person touches in a typical round, today and with the system. Johnny is the first creator in; the other YouTube creators plug into the same system later. Anything marked "to confirm" was not covered in detail on the call.</p>
+    </div>
+    <div class="people" id="peopleGrid"></div>
+    <div class="agents">
+      <div><h3>The system</h3><div class="role">Agents on Claude and Grok, one job each. They never publish without a person's approval.</div></div>
+      <div class="agent-chips" id="agentChips"></div>
+    </div>
+  </div>
+</section>
+
+<section class="block" id="flows">
+  <div class="wrap">
+    <div class="sec-head">
+      <div><span class="label">02 · Workflows, step by step</span><h2>Where a person is in the loop, today and after.</h2></div>
+      <p>Pick a workflow, then switch between today and after implementation. Each row is a person or the system. Press play to walk through a round. Click any step for the detail.</p>
+    </div>
+
+    <div class="controls">
+      <div class="tabs" role="tablist" id="tabs"></div>
+      <div class="right-ctrl">
+        <div class="seg" role="group" aria-label="View">
+          <button type="button" data-v="today" aria-pressed="true" id="vToday">Today</button>
+          <button type="button" data-v="after" aria-pressed="false" id="vAfter">After implementation</button>
+        </div>
+        <button type="button" class="play" id="playBtn">▶ Play a round</button>
+      </div>
+    </div>
+
+    <div class="metrics" id="metrics"></div>
+    <div class="board-wrap"><div class="board" id="board"></div></div>
+    <div class="below">
+      <div class="summary" id="summary"></div>
+      <div class="detail" id="detail" aria-live="polite"></div>
+    </div>
+  </div>
+</section>
+
+<section class="block" id="learning">
+  <div class="wrap">
+    <div class="sec-head">
+      <div><span class="label">03 · The feedback loop</span><h2>A living system: it learns at three speeds.</h2></div>
+      <p>The system keeps a memory of what worked. Every approval, edit and drop, and every result on the channels, goes back into the rules the agents follow. The goal is fewer edits every week, measured, not assumed.</p>
+    </div>
+    <div class="loop-grid">
+      <div class="ring-box">
+        <svg viewBox="-60 -40 640 600" id="ring" role="img" aria-label="Feedback loop: draft, you approve, publish, measure, learn, update the rules, then draft again."></svg>
+      </div>
+      <div class="cadence">
+        <div class="cad">
+          <div class="when">Every post<span>daily</span></div>
+          <div><h3>Your edits teach the voice</h3><p>Each approve, edit or drop is logged. Repeated edits become rules in the voice guide, so the next drafts need less fixing.</p><div class="who"><span class="chip">Sammy · approve queue</span></div></div>
+        </div>
+        <div class="cad">
+          <div class="when">Every batch<span>5 videos</span></div>
+          <div><h3>Results set the next batch</h3><p>After each batch the system reads the analytics: which hooks, topics and formats held attention and spread. It proposes rule changes before the next batch is edited.</p><div class="who"><span class="chip">Johnny · reviews the changes</span><span class="chip">each creator, later</span></div></div>
+        </div>
+        <div class="cad">
+          <div class="when">Every month<span>30 min</span></div>
+          <div><h3>Check the system itself</h3><p>Hours returned, what improved, what still needs a person. Then pick the next piece to switch on: replies, Telegram insights, or the website.</p><div class="who"><span class="chip">CEO</span><span class="chip">Sammy</span><span class="chip">Rik</span></div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="mem">
+      <div class="tree" aria-label="What the system remembers">
+        <div class="label" style="margin-bottom:8px">What the system remembers · its operating files</div>
+        <div class="root">cse-content-os/</div>
+        <div class="ln"><span class="br">├─</span><span class="f">voice-guide.md</span><span class="c">the brand's tone on X, best posts, words you use</span></div>
+        <div class="ln"><span class="br">├─</span><span class="f">never-say.md</span><span class="c">advice-like wording, disclaimers, who signs off</span></div>
+        <div class="ln"><span class="br">├─</span><span class="f">learnings.log</span><span class="c">every approve, edit, drop and result</span></div>
+        <div class="ln"><span class="br">├─</span><span class="f">changelog.md</span><span class="c">what changed in the system, and why</span></div>
+        <div class="ln"><span class="br">└─</span><span class="f">creators/</span><span class="c">one folder per creator</span></div>
+        <div class="ln"><span class="br">&nbsp;&nbsp;&nbsp;├─</span><span class="f">johnny/</span><span class="c">style/, hook-rules.md, edit-rules.md</span></div>
+        <div class="ln"><span class="br">&nbsp;&nbsp;&nbsp;└─</span><span class="f">next-creator/</span><span class="c">same files, their own look</span></div>
+      </div>
+      <div class="weekend">
+        <span class="src prop">Proposed</span>
+        <h3>The weekend runs on the queue</h3>
+        <p>Approve the weekend's posts on Friday and they go out on schedule. The daily livestream stays as it is. Nobody has to open a laptop to keep X moving.</p>
+        <div class="days" aria-hidden="true">
+          <div class="day">MON<i></i></div><div class="day">TUE<i></i></div><div class="day">WED<i></i></div><div class="day">THU<i></i></div><div class="day">FRI<i></i></div><div class="day we">SAT<i></i></div><div class="day we">SUN<i></i></div>
+        </div>
+        <div class="days-key"><span><b></b>You approve the queue</span><span><b class="a"></b>Approved posts go out on schedule</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+<section class="block" id="creators">
+  <div class="wrap">
+    <div class="sec-head">
+      <div><span class="label">04 · Built once, used by every creator</span><h2>One engine. Each creator keeps their own look.</h2></div>
+      <p>The video pipeline is built once. Johnny goes first. Every next creator gets a folder of their own with their style, hook rules and edit rules, and runs through the same review gates. What works for one creator is offered to the others as a suggestion, never as an automatic change.</p>
+    </div>
+    <div class="engine">
+      <div><span class="src prop">Proposed</span><h3 style="margin-top:8px">The shared engine</h3><div class="role">Built and tuned once, shared by every creator.</div></div>
+      <div class="agent-chips"><span>Video editor</span><span>Title &amp; thumbnail packer</span><span>Scheduler</span><span>Performance reader</span><span>Compliance check</span><span>never-say.md</span></div>
+    </div>
+    <div class="slots">
+      <article class="slot live">
+        <header><div class="avatar">J</div><div><h3>Johnny</h3><div class="state">First in · batch 1</div></div></header>
+        <div class="files">creators/johnny/<br><b>style/</b> his thumbnail and banner look<br><b>hook-rules.md</b> openings that work for him<br><b>edit-rules.md</b> pacing, B-roll, framing</div>
+        <div class="touches"><span class="chip">Review each video</span><span class="chip">Pick title + thumbnail</span></div>
+      </article>
+      <article class="slot next">
+        <header><div class="avatar">2</div><div><h3>Creator 2</h3><div class="state">Next · to confirm</div></div></header>
+        <div class="files">creators/creator-2/<br><b>style/</b> their own look<br><b>hook-rules.md</b> starts from shared lessons<br><b>edit-rules.md</b> their pacing</div>
+        <div class="touches"><span class="chip">Review each video</span><span class="chip">Pick title + thumbnail</span></div>
+      </article>
+      <article class="slot next">
+        <header><div class="avatar">3</div><div><h3>Creator 3</h3><div class="state">Later · to confirm</div></div></header>
+        <div class="files">creators/creator-3/<br><b>style/</b> their own look<br><b>hook-rules.md</b> starts from shared lessons<br><b>edit-rules.md</b> their pacing</div>
+        <div class="touches"><span class="chip">Review each video</span><span class="chip">Pick title + thumbnail</span></div>
+      </article>
+      <article class="slot next">
+        <header><div class="avatar">+</div><div><h3>Every next one</h3><div class="state">Same four steps to add</div></div></header>
+        <div class="files">creators/&lt;name&gt;/<br>same files, same gates,<br>their own look and voice</div>
+        <div class="touches"><span class="chip">Review each video</span><span class="chip">Pick title + thumbnail</span></div>
+      </article>
+    </div>
+    <div class="cross">
+      <div><h3>Lessons travel between creators</h3><p>A hook or format that works for Johnny is offered to the next creator's batch. It only sticks if their own review approves it and their own results confirm it.</p></div>
+      <div class="relay" aria-hidden="true">
+        <div class="rail"></div>
+        <div class="hop" style="left:4%"><i></i>Works for Johnny</div>
+        <div class="hop gate" style="left:50%"><i></i>Creator 2 reviews</div>
+        <div class="hop" style="left:93%"><i></i>Kept if it performs</div>
+        <div class="spark"></div>
+      </div>
+    </div>
+    <div class="onboard" aria-label="Adding a creator, in order">
+      <div><span class="n">STEP 1</span><p>Collect 10 to 20 of their best videos and thumbnails.</p></div>
+      <div><span class="n">STEP 2</span><p>Lock their style folder and edit rules with them.</p></div>
+      <div><span class="n">STEP 3</span><p>Run a first batch of 5 through the engine.</p></div>
+      <div><span class="n">STEP 4</span><p>Tune their rules from the review notes and results.</p></div>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>Prepared by Rik, Midcurve Labs, after the call on 26 October 2026. Hours are estimates to replace with your real numbers. Steps are tagged said on the call, proposed, or to confirm. This page shows no real posts and gives no financial advice. Nothing here publishes anything.</p>
+    <p class="mono">CSE CONTENT OS · MAP</p>
+  </div>
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function(){
+"use strict";
+var $=function(s,r){return (r||document).querySelector(s)};
+var reduce=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+function css(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim()}
+function el(tag,cls,html){var e=document.createElement(tag);if(cls)e.className=cls;if(html!=null)e.innerHTML=html;return e}
+
+/* ---------- ticker ---------- */
+var TK=[
+ ["X.POSTS+REPLIES","15–20 h","4–6 h"],["SAMMY.WEEK","","≈ full-time role today"],["VIDEO.EDIT","","to measure with Johnny"],
+ ["COPY.PASTE","3 hand-offs","0"],["PUBLISH","","only after your tap","gate"],["LOOP","","post · batch · month","loop"]];
+var tr=$("#ticker"),h="";
+for(var rep=0;rep<2;rep++){TK.forEach(function(t){
+  h+='<span class="tk"><b>'+t[0]+'</b>'+(t[1]?t[1]+' <span class="up">▼ '+t[2]+'</span><span class="est">EST / WK</span>':'<span class="'+(t[3]==="gate"?"gate":"up")+'">'+t[2]+'</span>')+'</span>';
+});}
+tr.innerHTML=h;
+
+/* ---------- people ---------- */
+var PEOPLE=[
+ {id:"sammy",ini:"S",name:"Sammy",role:"Social media manager",src:"said",
+  today:"A full-time role: research, prompting, posting, replies, the video workflow and a daily Telegram livestream.",
+  after:["Research","Drop in inbox","Approve queue","Pick Telegram topics"],t:[8,5]},
+ {id:"johnny",ini:"J",name:"Johnny",role:"YouTube creator · banners too",src:"said",
+  today:"Records the videos, cuts them in Descript, finishes in Premiere, and makes banners and images in ChatGPT. Exact split to confirm.",
+  after:["Record","Review each video","Pick title + thumbnail","Own his style folder"],t:[6,4]},
+ {id:"ceo",ini:"S",name:"Spud",role:"CEO",src:"said",
+  today:"Not covered in detail yet. How sign-off and reporting work today is what we map together on the call.",
+  after:["Set the rules","Weekly report","Monthly check"],t:[null,3]},
+ {id:"more",ini:"+",name:"More creators",role:"Later · same system",src:"prop",
+  today:"The other YouTube creators on the team, each editing their own way today.",
+  after:["Record","Review each video","Pick title + thumbnail"],t:[null,4]}
+];
+var pg=$("#peopleGrid");
+PEOPLE.forEach(function(p){
+  var c=el("article","person");
+  c.innerHTML='<header><div><h3>'+p.name+'</h3><div class="role">'+p.role+'</div></div><div class="avatar">'+p.ini+'</div></header>'+
+   '<div><div class="row-l">Today</div><p>'+p.today+'</p></div>'+
+   '<div><div class="row-l">In the loop after</div><div class="touches">'+p.after.map(function(a){return '<span class="chip">'+a+'</span>'}).join("")+'</div></div>'+
+   '<div class="foot"><span class="src '+p.src+'">'+({said:"Said on the call",prop:"Proposed",tbc:"To confirm"})[p.src]+'</span><span class="count">'+(p.t[0]==null?"? ":p.t[0])+' → <b>'+p.t[1]+'</b> steps</span></div>';
+  pg.appendChild(c);
+});
+$("#agentChips").innerHTML=["Post drafter","Compliance check","Video editor","Title & thumbnail packer","Scheduler","Performance reader","Community insights · later"].map(function(a){return "<span>"+a+"</span>"}).join("");
+
+/* ---------- workflows ---------- */
+var LANES={sammy:["Sammy","Social media"],johnny:["Johnny","YouTube creator"],ceo:["Spud","CEO"],tools:["ChatGPT & tools","Operated by hand"],system:["The system","Agents"]};
+var KIND={human:"A person",gate:"Approval gate",agent:"Agent",learn:"System learns",pain:"Manual copy-paste",tool:"Tool, operated by hand",unknown:"To map together"};
+function S(id,lane,k,src,t,s,d,tool,col){return {id:id,lane:lane,k:k,src:src,t:t,s:s,d:d,tool:tool||"",col:col}}
+var W={
+ x:{name:"X posts",tag:"priority 1",hours:["15–20 h","4–6 h"],
+  today:{sum:"Research is by hand, which Sammy wants to keep. After that every post goes screenshot, paste, ChatGPT, copy-paste. Replies are mostly by hand. X is the biggest time drain.",
+   steps:[
+    S("x1","sammy","human","said","Research","Coinglass, CoinDesk, Cointelegraph, X","Sammy reads the sources he trusts. He is happy to keep this manual.","Coinglass, CoinDesk, Cointelegraph, X"),
+    S("x2","sammy","pain","said","Screenshot sources","by hand, one by one","Each source is screenshotted by hand before it can be used."),
+    S("x3","sammy","pain","said","Paste into ChatGPT","with the working prompt","Screenshots are pasted into ChatGPT with a prompt.","ChatGPT"),
+    S("x4","tools","tool","said","ChatGPT drafts","post, reply or article","ChatGPT writes the post. Quality depends on the prompt each time.","ChatGPT"),
+    S("x5","sammy","pain","said","Copy-paste to X","and to Telegram or Word","The result is copied by hand to X, Telegram or a Word doc."),
+    S("x6","sammy","human","said","Replies by hand","sometimes AI-assisted","Replies and engagement, partly with AI help. Also in scope to automate later.")],
+   edges:[["x1","x2"],["x2","x3"],["x3","x4"],["x4","x5"],["x5","x6"]]},
+  after:{sum:"Sammy keeps the research and the final say. In between, agents draft in his voice, check the wording and schedule. Every edit and every result is logged and teaches the drafter.",
+   loop:"↺ Learning: what you edit or drop, and how posts perform, updates the voice guide the drafter uses.",
+   steps:[
+    S("a1","sammy","human","said","Research","as today, stays yours","No change. The research is the part Sammy wants to keep.","Your sources"),
+    S("a2","sammy","human","prop","Drop it in the inbox","screenshot, link or note","Instead of pasting into a chat, sources go into one inbox. One action, no prompt.","A shared folder or a Telegram message (to decide)"),
+    S("a3","system","agent","said","Draft in your voice","Claude + Grok","Turns each item into ready-to-post drafts with the source attached, written from the voice guide.","Claude, Grok (to test on your material)"),
+    S("a4","system","agent","prop","Compliance check","flags advice-like wording","Checks every draft against the never-say list. A draft that reads like a price call or personal advice is stopped until rewritten.","Claude + never-say.md"),
+    S("a5","sammy","gate","said","Approve · edit · drop","one tap per post","The approval gate. Nothing goes out without it. Edits and drops are logged.","Approval queue (page or Telegram buttons)"),
+    S("a6","system","agent","said","Schedule on X","weekends included","Approved posts go out at the times you set.","X API or a scheduler (to confirm)"),
+    S("a7","system","learn","prop","Log edits + results","what changed, what performed","Every edit, drop and result goes to the learnings log. Patterns become voice-guide rules.","learnings.log, voice-guide.md")],
+   edges:[["a1","a2"],["a2","a3"],["a3","a4"],["a4","a5"],["a5","a6"],["a6","a7"],["a7","a3","teaches the drafter","loop"]]}},
+ video:{name:"Video + packaging",tag:"priority 2",hours:["To measure","Review only"],
+  today:{sum:"Johnny records and edits by hand: Descript removes the gaps, Premiere finishes. Titles, thumbnails and banners are separate work, banners in ChatGPT. The exact split, and how publishing works, is to confirm.",
+   steps:[
+    S("v1","johnny","human","said","Record raw video","talking head","Johnny records the YouTube videos.","Your setup"),
+    S("v2","johnny","pain","said","Cut gaps in Descript","by hand","Descript removes the gaps from the raw recording.","Descript"),
+    S("v3","johnny","human","said","Finish in Premiere","edit, polish, export","The video is finished in Premiere Pro.","Premiere Pro"),
+    S("v4","johnny","pain","tbc","Title, description, thumbnail","written by hand","Done separately from the edit. Exact split to confirm."),
+    S("v5","johnny","pain","said","Banner in ChatGPT","one image at a time","Johnny makes banners and images in ChatGPT, one prompt at a time.","ChatGPT"),
+    S("v6","johnny","pain","tbc","Publish by hand","YouTube, Instagram, TikTok","Assumed manual today. To confirm.")],
+   edges:[["v1","v2"],["v2","v3"],["v3","v4"],["v4","v5"],["v5","v6"]]},
+  after:{sum:"Johnny records as today and drops the file in a folder. The system edits five at a time, Johnny reviews each one and picks the title and thumbnail, and scheduling follows. What performed shapes the next batch. Every other creator gets the same flow with their own style folder.",
+   loop:"↺ Learning: after each batch of 5 the system reads what performed (hooks, topics, formats) and updates the edit and hook rules before the next batch.",
+   steps:[
+    S("w1","johnny","human","prop","Record as today","no change","No change to how you record.","Your setup"),
+    S("w2","johnny","human","prop","Drop in the folder","one folder for raw files","One folder for raw recordings.","Shared folder"),
+    S("w3","system","agent","said","Edit the batch","gaps, B-roll, motion, framing · 5 at a time","Cuts gaps, adds B-roll and motion graphics, frames the speaker for each platform. Replaces Descript.","Claude driving a video engine. Premiere stays for final polish if wanted"),
+    S("w4","johnny","gate","prop","Review each video","approve or send notes","Johnny approves each video or sends notes. Notes go back to the edit step.","Review page"),
+    S("w5","system","agent","said","Titles, description, thumbs","keywords + locked style","Title options with keyword research, a description, and thumbnail and banner options generated in the style Johnny locks in his style folder. This replaces making banners one by one in ChatGPT.","Claude + image generation (ChatGPT / Codex image), style/"),
+    S("w6","johnny","gate","said","Pick title + thumbnail","from the options","Johnny chooses. Generated images come back for approval first.","Review page"),
+    S("w7","system","agent","prop","Schedule everywhere","YouTube, IG, TikTok, X","Approved videos are scheduled across channels.","Platform schedulers (to confirm)"),
+    S("w8","system","learn","said","Read what performed","hooks, topics, what spread","The system reads the analytics and learns which hooks and topics worked.","Channel analytics → hook-rules.md")],
+   edges:[["w1","w2"],["w2","w3"],["w3","w4"],["w4","w5"],["w5","w6"],["w6","w7"],["w7","w8"],["w4","w3","notes","note"],["w8","w3","next batch improves","loop"]]}},
+ tg:{name:"Telegram community",tag:"later",hours:["8–12 h","7–10 h"],
+  today:{sum:"Telegram is core to the community. Sammy runs a daily livestream and answers the group, sometimes with AI help. Spotting repeat questions and top members is by memory (to confirm).",
+   steps:[
+    S("t1","sammy","human","said","Daily livestream","in the Telegram group","Sammy runs a livestream every day.","Telegram"),
+    S("t2","sammy","human","said","Answer the group","sometimes AI-assisted","Replies to members, partly with AI help.","Telegram, ChatGPT"),
+    S("t3","sammy","unknown","tbc","Spot repeat questions","from memory","How frequent questions and active members are tracked today is to confirm.")],
+   edges:[["t1","t2"],["t2","t3"]]},
+  after:{sum:"Once a week you see the questions asked most and the most active members. Sammy picks what to answer, cover live or reward. Top questions also become post ideas. This one comes last, because we design it around Telegram's own rules.",
+   loop:"↺ Learning: the questions people ask most flow into the X inbox as post ideas, so the community steers the content.",
+   steps:[
+    S("u1","sammy","human","said","Daily livestream","as today","No change.","Telegram"),
+    S("u2","system","agent","tbc","Count what comes up","never posts or replies","The exact method is to confirm, because it has to fit Telegram's rules for bots. It never posts or replies.","To design around Telegram's rules"),
+    S("u3","system","learn","said","Weekly digest","top questions, most active members","A weekly list of the questions asked most and the members who are most active.","To design around Telegram's rules"),
+    S("u4","sammy","gate","prop","Pick what to act on","answer, go live on it, reward","Sammy decides what to answer, which topics to cover live and who to reward.","Digest page"),
+    S("u5","system","agent","prop","Questions → X inbox","become post drafts","Chosen questions drop into the X inbox and enter the post loop.","Approval queue")],
+   edges:[["u1","u2"],["u2","u3"],["u3","u4"],["u4","u5"],["u5","u1","shapes the next livestream","loop"]]}},
+ ceo:{name:"Oversight",tag:"CEO",hours:["?","~1 h / month"],
+  today:{sum:"Not covered on the call. These are the questions we map together on our call.",
+   steps:[
+    S("o1","ceo","unknown","tbc","How do you see what goes out?","","Question for our call."),
+    S("o2","ceo","unknown","tbc","Who signs off crypto wording?","","Question for our call: rules, disclaimers, approvals."),
+    S("o3","ceo","unknown","tbc","Which numbers matter?","","Question for our call: followers, community growth, revenue, time.")],
+   edges:[["o1","o2"],["o2","o3"]]},
+  after:{sum:"Set the rules once, read one short report a week, look inside the queue any time. A monthly check decides what the system works on next.",
+   loop:"↺ Learning: the monthly check updates the rules and picks the next agent to switch on.",
+   steps:[
+    S("p1","ceo","human","prop","Set the rules once","never-say list, who signs off","The never-say list, disclaimers and sign-off. Written together, changed when needed.","never-say.md"),
+    S("p2","system","learn","prop","Weekly report","what went out, what worked, hours back","Written by the system every week.","Claude"),
+    S("p3","ceo","human","prop","Read it","about 5 minutes","A short read. Spot-check the queue any time.","Report page"),
+    S("p4","ceo","gate","prop","Monthly check","pick the next piece to build","Review hours returned and results. Decide the next piece: replies, Telegram, website.","Call with Rik")],
+   edges:[["p1","p2"],["p2","p3"],["p3","p4"],["p4","p1","update the rules","loop"]]}}
+};
+var ORDER=["x","video","tg","ceo"];
+var state={wf:"x",view:"today",sel:null,playing:0};
+try{var saved=JSON.parse(localStorage.getItem("cse-os")||"null");if(saved&&W[saved.wf]){state.wf=saved.wf;state.view=saved.view==="after"?"after":"today"}}catch(e){}
+function save(){try{localStorage.setItem("cse-os",JSON.stringify({wf:state.wf,view:state.view}))}catch(e){}}
+
+var tabs=$("#tabs");
+ORDER.forEach(function(k){
+  var b=el("button",null,W[k].name+"<small>"+W[k].tag+"</small>");b.type="button";b.id="tab-"+k;b.setAttribute("role","tab");b.dataset.k=k;
+  b.addEventListener("click",function(){state.wf=k;state.sel=null;render(true)});tabs.appendChild(b);
+});
+$("#vToday").addEventListener("click",function(){if(state.view!=="today"){state.view="today";state.sel=null;render(true)}});
+$("#vAfter").addEventListener("click",function(){if(state.view!=="after"){state.view="after";state.sel=null;render(true)}});
+$("#playBtn").addEventListener("click",function(){play()});
+
+var board=$("#board");
+function cur(){return W[state.wf][state.view]}
+function laneList(v){
+  var order=["sammy","johnny","ceo","tools","system"],used={};
+  v.steps.forEach(function(s){used[s.lane]=1});return order.filter(function(l){return used[l]});
+}
+function colsOf(v){
+  // column = order index, unless a step sets col explicitly (parallel step)
+  var c=0,map={};v.steps.forEach(function(s){if(s.col!=null){map[s.id]=s.col}else{c++;map[s.id]=c}});return map;
+}
+function render(animate){
+  save();
+  var wf=W[state.wf],v=cur();
+  Array.prototype.forEach.call(tabs.children,function(b){b.setAttribute("aria-selected",b.dataset.k===state.wf)});
+  $("#vToday").setAttribute("aria-pressed",state.view==="today");$("#vAfter").setAttribute("aria-pressed",state.view==="after");
+  var lanes=laneList(v),cols=colsOf(v),ncol=0;for(var k in cols)ncol=Math.max(ncol,cols[k]);
+  board.innerHTML="";
+  board.style.gridTemplateColumns="150px repeat("+ncol+",minmax(118px,1fr))";
+  board.style.gridTemplateRows="repeat("+lanes.length+",auto)";
+  lanes.forEach(function(l,i){
+    var bg=el("div","lane-bg");bg.style.gridRow=(i+1);board.appendChild(bg);
+    var hd=el("div","lane-h"+(l==="system"?" sys":l==="tools"?" tools":""),"<b>"+LANES[l][0]+"</b><span>"+LANES[l][1]+"</span>");hd.style.gridRow=(i+1);hd.style.gridColumn=1;board.appendChild(hd);
+  });
+  var svg=document.createElementNS("http://www.w3.org/2000/svg","svg");svg.setAttribute("class","wires");svg.setAttribute("aria-hidden","true");
+  svg.innerHTML='<defs>'+["","loop","note"].map(function(c){return '<marker id="ah'+c+'" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah '+c+'" d="M0,0 L10,5 L0,10 z"/></marker>'}).join("")+'</defs>';
+  board.appendChild(svg);
+  v.steps.forEach(function(s,i){
+    var n=el("button","node "+s.k);n.type="button";n.id="n-"+s.id;n.style.setProperty("--i",animate?i:0);
+    if(!animate)n.style.animation="none";
+    n.style.gridRow=lanes.indexOf(s.lane)+1;n.style.gridColumn=cols[s.id]+1;
+    n.setAttribute("aria-pressed",state.sel===s.id);
+    n.innerHTML='<span class="code"><span>'+(state.wf.toUpperCase())+"-"+String(i+1).padStart(2,"0")+'</span><span class="src '+s.src+'" title="'+({said:"Said on the call",prop:"Proposed",tbc:"To confirm"})[s.src]+'"></span></span><span class="t">'+s.t+'</span>'+(s.s?'<span class="s">'+s.s+'</span>':'')+'<span class="s lane-tag">'+LANES[s.lane][0]+' · '+KIND[s.k]+'</span>';
+    n.addEventListener("click",function(){state.sel=s.id;showDetail(s);Array.prototype.forEach.call(board.querySelectorAll(".node"),function(x){x.setAttribute("aria-pressed",x===n)})});
+    board.appendChild(n);
+  });
+  // metrics
+  var people=v.steps.filter(function(s){return s.lane!=="system"&&s.lane!=="tools"}).length,
+      pain=v.steps.filter(function(s){return s.k==="pain"}).length,
+      gates=v.steps.filter(function(s){return s.k==="gate"}).length,
+      learns=v.steps.some(function(s){return s.k==="learn"});
+  var hrs=wf.hours[state.view==="today"?0:1];
+  $("#metrics").innerHTML=
+   '<div class="metric human"><div class="label">Steps done by a person</div><div class="v">'+people+'</div></div>'+
+   '<div class="metric pain"><div class="label">Manual copy-paste</div><div class="v">'+pain+'</div></div>'+
+   '<div class="metric human"><div class="label">Approval gates</div><div class="v">'+gates+'</div></div>'+
+   '<div class="metric learn"><div class="label">Hours a week</div><div class="v">'+hrs+'<small>'+(/\d/.test(hrs)?'EST · ':'')+(learns?"LEARNS":"NO LOOP")+'</small></div></div>';
+  $("#summary").innerHTML='<div class="label" style="margin-bottom:8px">'+wf.name+' · '+(state.view==="today"?"today":"after implementation")+'</div><p>'+v.sum+'</p>'+(v.loop?'<p class="loopnote">'+v.loop+'</p>':'');
+  var first=v.steps.filter(function(s){return s.k==="gate"})[0]||v.steps[0];
+  if(!state.sel){showDetail(first,true)}
+  requestAnimationFrame(function(){drawWires(svg,v);if(animate&&!reduce)setTimeout(play,450)});
+}
+function showDetail(s,auto){
+  var d=$("#detail");
+  d.innerHTML='<div class="meta"><span class="kind '+s.k+'">'+KIND[s.k]+'</span><span class="src '+s.src+'">'+({said:"Said on the call",prop:"Proposed",tbc:"To confirm"})[s.src]+'</span></div>'+
+   '<h3>'+s.t+'</h3><p style="color:var(--muted)">'+s.d+'</p><dl><dt>Who</dt><dd>'+LANES[s.lane][0]+'</dd>'+(s.tool?'<dt>Tool</dt><dd>'+s.tool+'</dd>':'')+'</dl>'+
+   (auto?'<p class="label" style="margin-top:12px;text-transform:none;letter-spacing:.02em">Click any step to see its detail.</p>':'');
+}
+function pos(id){var n=document.getElementById("n-"+id);if(!n)return null;return {x:n.offsetLeft,y:n.offsetTop,w:n.offsetWidth,h:n.offsetHeight,el:n}}
+function drawWires(svg,v){
+  if(getComputedStyle(svg).display==="none")return;
+  Array.prototype.slice.call(svg.querySelectorAll("path.wire,text,rect")).forEach(function(p){p.remove()});
+  var H=board.scrollHeight,NS="http://www.w3.org/2000/svg";
+  svg.setAttribute("viewBox","0 0 "+board.scrollWidth+" "+H);svg.style.width=board.scrollWidth+"px";svg.style.height=H+"px";
+  var loopIdx=0;
+  v.edges.forEach(function(e){
+    var a=pos(e[0]),b=pos(e[1]);if(!a||!b)return;
+    var cls=e[3]||"",d,lx,ly;
+    var ax=a.x+a.w,ay=a.y+a.h/2,bx=b.x,by=b.y+b.h/2;
+    if(cls==="note"){ // reverse note edge, offset from the forward wire
+      var nx0=a.x,ny0=a.y+a.h*.78,nx1=b.x+b.w,ny1=b.y+b.h*.22,nm=(nx0+nx1)/2;
+      d="M"+nx0+","+ny0+" C"+(nm-10)+","+ny0+" "+(nm-10)+","+ny1+" "+nx1+","+ny1;lx=nm-24;ly=(ny0+ny1)/2;
+    }else if(Math.abs(a.x-b.x)<4){ // same column, vertical
+      var up=b.y<a.y;var sx=a.x+a.w/2,sy=up?a.y:a.y+a.h,ex=b.x+b.w/2,ey=up?b.y+b.h:b.y;
+      d="M"+sx+","+sy+" L"+ex+","+ey;lx=sx+8;ly=(sy+ey)/2;
+    }else if(b.x<a.x){ // back edge, route under the board
+      loopIdx++;var low=H-18-(loopIdx-1)*16;if(cls==="note"){low=Math.max(a.y,b.y)+Math.max(a.h,b.h)+14}
+      var sx2=a.x+a.w/2,ex2=b.x+b.w/2;
+      d="M"+sx2+","+(a.y+a.h)+" C"+sx2+","+low+" "+sx2+","+low+" "+(sx2-20)+","+low+" L"+(ex2+20)+","+low+" C"+ex2+","+low+" "+ex2+","+low+" "+ex2+","+(b.y+b.h);
+      lx=(sx2+ex2)/2;ly=low-5;
+    }else if(Math.abs(ay-by)<2){d="M"+ax+","+ay+" L"+bx+","+by;lx=(ax+bx)/2;ly=ay-6}
+    else{var mx=(ax+bx)/2;d="M"+ax+","+ay+" C"+mx+","+ay+" "+mx+","+by+" "+bx+","+by;lx=mx+6;ly=(ay+by)/2}
+    var p=document.createElementNS(NS,"path");p.setAttribute("d",d);p.setAttribute("class","wire "+cls);p.dataset.to=e[1];p.dataset.from=e[0];
+    p.setAttribute("marker-end","url(#ah"+cls+")");svg.appendChild(p);
+    if(e[2]){
+      var t=document.createElementNS(NS,"text");t.setAttribute("x",lx);t.setAttribute("y",ly);t.setAttribute("text-anchor","middle");t.setAttribute("class","wire-label "+cls);t.textContent=e[2];
+      svg.appendChild(t);var bb=t.getBBox();var r=document.createElementNS(NS,"rect");r.setAttribute("x",bb.x-4);r.setAttribute("y",bb.y-2);r.setAttribute("width",bb.width+8);r.setAttribute("height",bb.height+4);r.setAttribute("class","wire-label-bg");svg.insertBefore(r,t);
+    }
+  });
+}
+function play(){
+  var v=cur(),token=++state.playing,i=0;
+  Array.prototype.forEach.call(board.querySelectorAll(".lit"),function(x){x.classList.remove("lit")});
+  function step(){
+    if(token!==state.playing)return;
+    if(i>0){var prev=document.getElementById("n-"+v.steps[i-1].id);prev&&prev.classList.remove("lit")}
+    if(i>=v.steps.length){Array.prototype.forEach.call(board.querySelectorAll("path.wire.lit"),function(x){x.classList.remove("lit")});return}
+    var s=v.steps[i],n=document.getElementById("n-"+s.id);
+    if(n){n.classList.add("lit");Array.prototype.forEach.call(board.querySelectorAll('path.wire[data-to="'+s.id+'"]:not(.loop):not(.note)'),function(w){w.classList.add("lit")})}
+    i++;setTimeout(step,s.k==="gate"?1100:620);
+  }
+  step();
+}
+var rt;window.addEventListener("resize",function(){clearTimeout(rt);rt=setTimeout(function(){var svg=board.querySelector("svg.wires");svg&&drawWires(svg,cur())},120)});
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(function(){var svg=board.querySelector("svg.wires");svg&&drawWires(svg,cur())});
+render(false);
+
+/* ---------- feedback ring (SVG) ---------- */
+(function(){
+  var R=200,cx=260,cy=260,NS="http://www.w3.org/2000/svg",svg=$("#ring");
+  var ST=[["Draft","AGENTS","agent"],["You approve","GATE","human"],["Publish","AGENTS","agent"],["Measure","RESULTS","learn"],["Learn","PATTERNS","learn"],["Update the rules","MEMORY","learn"]];
+  var h='<circle class="ring-track" cx="'+cx+'" cy="'+cy+'" r="'+R+'"/>';
+  var n=ST.length;
+  ST.forEach(function(s,i){
+    var a0=(-90+i*360/n+4)*Math.PI/180,a1=(-90+(i+1)*360/n-4)*Math.PI/180;
+    var x0=cx+R*Math.cos(a0),y0=cy+R*Math.sin(a0),x1=cx+R*Math.cos(a1),y1=cy+R*Math.sin(a1);
+    h+='<path class="ring-arc" d="M'+x0+','+y0+' A'+R+','+R+' 0 0 1 '+x1+','+y1+'" stroke="var(--'+s[2]+'-soft)"/>';
+  });
+  h+='<circle id="ringPath" class="ring-flow" cx="'+cx+'" cy="'+cy+'" r="'+R+'"/>';
+  ST.forEach(function(s,i){
+    var a=(-90+i*360/n)*Math.PI/180,x=cx+R*Math.cos(a),y=cy+R*Math.sin(a);
+    var lx=cx+(R+48)*Math.cos(a),ly=cy+(R+40)*Math.sin(a),anc=Math.abs(Math.cos(a))<.2?"middle":(Math.cos(a)>0?"start":"end");
+    if(anc!=="middle")lx=cx+(R+26)*Math.cos(a);
+    h+='<g class="rs"><circle class="dot" cx="'+x+'" cy="'+y+'" r="'+(s[2]==="human"?13:9)+'" fill="var(--bg)" stroke="var(--'+s[2]+')"/>'+
+       (s[2]==="human"?'<circle cx="'+x+'" cy="'+y+'" r="5" fill="var(--human)"/>':'')+
+       '<text class="rk" x="'+lx+'" y="'+(ly-10)+'" text-anchor="'+anc+'">'+String(i+1).padStart(2,"0")+" · "+s[1]+'</text>'+
+       '<text class="rn" x="'+lx+'" y="'+(ly+8)+'" text-anchor="'+anc+'" style="fill:var(--'+(s[2]==="human"?"human":"ink")+')">'+s[0]+'</text></g>';
+  });
+  h+='<g class="ring-center" text-anchor="middle"><text class="sm" x="'+cx+'" y="'+(cy-34)+'">GOAL, MEASURED WEEKLY</text><text class="big" x="'+cx+'" y="'+(cy+2)+'">Fewer edits</text><text class="big" x="'+cx+'" y="'+(cy+36)+'">every week</text><text class="sm" x="'+cx+'" y="'+(cy+66)+'">EDITS PER 10 POSTS ▼</text></g>';
+  h+='<circle class="pulse" r="6"><animateMotion dur="9s" repeatCount="indefinite" path="M'+cx+','+(cy-R)+' A'+R+','+R+' 0 1 1 '+(cx-0.01)+','+(cy-R)+'"/></circle>';
+  svg.innerHTML=h;
+  if(reduce){var p=svg.querySelector(".pulse");p&&p.remove()}
+})();
+
+/* ---------- hero: 3D loop (Three.js) ---------- */
+(function(){
+  var stage=$("#stage"),canvas=$("#gl"),labelBox=$("#labels");
+  if(!window.THREE){stage.classList.add("nogl");return}
+  var renderer;
+  try{renderer=new THREE.WebGLRenderer({canvas:canvas,antialias:true,alpha:true})}catch(e){stage.classList.add("nogl");return}
+  renderer.setPixelRatio(Math.min(2,window.devicePixelRatio||1));
+  var scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(38,1,.1,100);
+  camera.position.set(0,3.6,8.6);camera.lookAt(0,-.2,0);
+  var world=new THREE.Group();scene.add(world);
+  var R=3.1;
+  var STN=[
+    {n:"Inputs",k:"research · recordings",c:"ink",a:0},
+    {n:"Agents draft",k:"claude + grok",c:"agent"},
+    {n:"Compliance",k:"never-say check",c:"agent"},
+    {n:"You approve",k:"approve · edit · drop",c:"human"},
+    {n:"Publish",k:"x · yt · ig · tiktok",c:"agent"},
+    {n:"Measure",k:"what performed",c:"learn"},
+    {n:"Learn",k:"rules updated",c:"learn"}];
+  STN.forEach(function(s,i){s.a=Math.PI/2+i*(Math.PI*2/STN.length)});
+  var GATE=STN[3].a;
+  function col(name){return new THREE.Color(css("--"+name)||"#ffffff")}
+  var C={};function readColors(){["ink","agent","human","learn","muted","line-2","faint"].forEach(function(k){C[k]=col(k)})}
+  readColors();
+  function ringPos(a,r,y){return new THREE.Vector3(Math.cos(a)*(r||R),y||0,Math.sin(a)*(r||R))}
+
+  // track
+  var trackMat=new THREE.LineBasicMaterial({color:C["line-2"],transparent:true,opacity:.9});
+  var pts=[];for(var i=0;i<=256;i++){pts.push(ringPos(i/256*Math.PI*2))}
+  var track=new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),trackMat);world.add(track);
+  var inner=[];for(i=0;i<=256;i++){inner.push(ringPos(i/256*Math.PI*2,R-.42,-.02))}
+  var innerMat=new THREE.LineDashedMaterial({color:C.learn,dashSize:.08,gapSize:.12,transparent:true,opacity:.55});
+  var innerLine=new THREE.Line(new THREE.BufferGeometry().setFromPoints(inner),innerMat);innerLine.computeLineDistances();world.add(innerLine);
+
+  // floor grid
+  var grid=new THREE.GridHelper(16,32,C["line-2"],C["line-2"]);grid.position.y=-1.15;grid.material.transparent=true;grid.material.opacity=.22;world.add(grid);
+
+  // stations
+  var stObjs=[];
+  STN.forEach(function(s){
+    var g=new THREE.Group();g.position.copy(ringPos(s.a));
+    var m=new THREE.Mesh(new THREE.SphereGeometry(s.c==="human"?.11:.075,24,16),new THREE.MeshBasicMaterial({color:C[s.c]}));g.add(m);
+    var halo=new THREE.Mesh(new THREE.RingGeometry(.17,.2,48),new THREE.MeshBasicMaterial({color:C[s.c],transparent:true,opacity:.55,side:THREE.DoubleSide}));
+    halo.rotation.x=-Math.PI/2;g.add(halo);
+    var stem=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0,0,0),new THREE.Vector3(0,-1.15,0)]),new THREE.LineBasicMaterial({color:C[s.c],transparent:true,opacity:.25}));g.add(stem);
+    world.add(g);
+    var lab=el("div","st "+(s.c==="human"?"human":s.c==="agent"?"agent":s.c==="learn"?"learn":""),'<div class="n">'+s.n+'</div><div class="k">'+s.k+'</div>');
+    labelBox.appendChild(lab);
+    stObjs.push({s:s,g:g,m:m,halo:halo,stem:stem,lab:lab});
+  });
+  // gate arch
+  var gate=new THREE.Mesh(new THREE.TorusGeometry(.38,.018,12,64,Math.PI),new THREE.MeshBasicMaterial({color:C.human}));
+  gate.position.copy(ringPos(GATE));gate.lookAt(0,0,0);gate.rotateY(Math.PI/2);world.add(gate);
+
+  // particles
+  var N=220,pos=new Float32Array(N*3),colr=new Float32Array(N*3),P=[];
+  function spawn(p,a){p.a=a!=null?a:STN[0].a;p.sp=.0022+Math.random()*.0026;p.r=R+(Math.random()-.5)*.16;p.y=(Math.random()-.5)*.12;p.drop=false;p.vy=0;p.life=1;p.passed=false;p.dwell=0}
+  for(i=0;i<N;i++){var p={};spawn(p,Math.random()*Math.PI*2);p.passed=angDist(p.a,STN[0].a)>angDist(GATE,STN[0].a);P.push(p)}
+  function norm(a){a%=Math.PI*2;return a<0?a+Math.PI*2:a}
+  function angDist(a,from){return norm(a-from)}
+  var dot=document.createElement("canvas");dot.width=dot.height=64;var dc=dot.getContext("2d"),gr=dc.createRadialGradient(32,32,0,32,32,32);
+  gr.addColorStop(0,"rgba(255,255,255,1)");gr.addColorStop(.35,"rgba(255,255,255,.85)");gr.addColorStop(1,"rgba(255,255,255,0)");dc.fillStyle=gr;dc.fillRect(0,0,64,64);
+  var geo=new THREE.BufferGeometry();geo.setAttribute("position",new THREE.BufferAttribute(pos,3));geo.setAttribute("color",new THREE.BufferAttribute(colr,3));
+  var pmat=new THREE.PointsMaterial({size:.13,map:new THREE.CanvasTexture(dot),vertexColors:true,transparent:true,depthWrite:false,blending:THREE.NormalBlending});
+  var points=new THREE.Points(geo,pmat);world.add(points);
+
+  var tmp=new THREE.Color();
+  function colorFor(p){
+    var d=angDist(p.a,STN[0].a),dg=angDist(GATE,STN[0].a),dl=angDist(STN[5].a,STN[0].a);
+    if(p.drop)return tmp.copy(C.faint);
+    if(d<dg-.05)return tmp.copy(C.agent);
+    if(d<dg+.35)return tmp.copy(C.human);
+    if(d<dl)return tmp.copy(C.agent).lerp(C.learn,.5);
+    return tmp.copy(C.learn);
+  }
+  function update(dt){
+    for(var i=0;i<N;i++){
+      var p=P[i];
+      if(p.drop){p.vy-=.0009*dt;p.y+=p.vy*dt;p.life-=.012*dt;if(p.life<=0||p.y<-1.15){spawn(p)}}
+      else{
+        var dG=norm(GATE-p.a);
+        var near=dG<.22||dG>Math.PI*2-.02;
+        var sp=p.sp*(near&&!p.passed?.22:1);
+        p.a=norm(p.a+sp*dt);
+        if(!p.passed&&norm(p.a-GATE)<.05&&dG>Math.PI){p.passed=true;if(Math.random()<.14){p.drop=true;p.vy=.004}}
+        if(norm(p.a-STN[0].a)<.02&&p.passed){p.passed=false}
+      }
+      var r=p.r,x=Math.cos(p.a)*r,z=Math.sin(p.a)*r;
+      pos[i*3]=x;pos[i*3+1]=p.y;pos[i*3+2]=z;
+      var c=colorFor(p),f=p.drop?Math.max(0,p.life):1;colr[i*3]=c.r*f;colr[i*3+1]=c.g*f;colr[i*3+2]=c.b*f;
+    }
+    geo.attributes.position.needsUpdate=true;geo.attributes.color.needsUpdate=true;
+  }
+  // settle state for a still first frame
+  for(i=0;i<240;i++)update(1);
+
+  var W=1,H=1,mx=0,my=0,t0=performance.now(),tLast=t0;
+  function size(){W=stage.clientWidth;H=stage.clientHeight;renderer.setSize(W,H,false);camera.aspect=W/H;
+    camera.position.set(0,W<560?4.6:3.6,W<560?11.2:8.6);camera.lookAt(0,-.2,0);camera.updateProjectionMatrix()}
+  size();
+  if(window.ResizeObserver)new ResizeObserver(size).observe(stage);else window.addEventListener("resize",size);
+  stage.addEventListener("pointermove",function(e){var r=stage.getBoundingClientRect();mx=(e.clientX-r.left)/r.width-.5;my=(e.clientY-r.top)/r.height-.5});
+  stage.addEventListener("pointerleave",function(){mx=0;my=0});
+  var v3=new THREE.Vector3();
+  function placeLabels(){
+    stObjs.forEach(function(o){
+      o.g.getWorldPosition(v3);v3.y+=.36;v3.project(camera);
+      o.lab.style.left=((v3.x*.5+.5)*W)+"px";o.lab.style.top=((-v3.y*.5+.5)*H)+"px";
+    });
+  }
+  var visible=true;
+  if(window.IntersectionObserver)new IntersectionObserver(function(es){visible=es[0].isIntersecting}).observe(stage);
+  function frame(now){
+    var dt=Math.min(3,(now-tLast)/16.67);tLast=now;var t=(now-t0)/1000;
+    if(visible){
+      update(dt);
+      world.rotation.y=Math.sin(t*.12)*.32+mx*.35;
+      world.rotation.x=my*.08;
+      gate.scale.setScalar(1+Math.sin(t*3)*.04);
+      stObjs.forEach(function(o,i){o.halo.scale.setScalar(1+.18*Math.sin(t*2+i))});
+      innerMat.dashOffset=-t*.25;
+      renderer.render(scene,camera);placeLabels();
+    }
+    requestAnimationFrame(frame);
+  }
+  function still(){renderer.render(scene,camera);placeLabels()}
+  if(reduce){still();if(window.ResizeObserver)new ResizeObserver(function(){size();still()}).observe(stage)}
+  else requestAnimationFrame(frame);
+
+  // follow theme changes
+  var mq=window.matchMedia("(prefers-color-scheme: light)");
+  function retint(){readColors();trackMat.color.copy(C["line-2"]);innerMat.color.copy(C.learn);grid.material.color=C["line-2"];
+    stObjs.forEach(function(o){var c=C[o.s.c];o.m.material.color.copy(c);o.halo.material.color.copy(c);o.stem.material.color.copy(c)});gate.material.color.copy(C.human);if(reduce)still()}
+  mq.addEventListener&&mq.addEventListener("change",retint);
+  new MutationObserver(retint).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
+})();
+})();
+</script>
+<script>
+/* Presenter only. With ?present in the address the bar gains a link to the local demo. Without it nothing shows, and the page holds no link. */
+(function(){
+  if(!new URLSearchParams(location.search).has("present"))return;
+  var a=document.createElement("a");
+  a.href="http://"+[127,0,0,1].join(".")+":4600";
+  a.target="_blank";a.rel="noopener";a.textContent="See it run";
+  a.style.cssText="margin-left:auto;font:600 .74rem/1 var(--f-mono);letter-spacing:.08em;text-transform:uppercase;text-decoration:none;white-space:nowrap;color:var(--human);border:1px solid var(--human);padding:7px 10px;border-radius:4px";
+  var nav=document.querySelector(".bar nav");
+  if(nav&&getComputedStyle(nav).display!=="none")a.style.marginLeft="0";
+  else{a.style.letterSpacing="0";a.style.padding="6px";a.style.fontSize=".68rem"}
+  var status=document.querySelector(".bar .status");
+  status.parentNode.insertBefore(a,status);
+})();
+</script>
+</body>
+</html>
