@@ -12,7 +12,7 @@ before: |
   Install one skill at a time, so you can see what each one changes
 today: Pick one skill from this page, install it, and run it on a small task in a project you already have.
 copy_for_claude: |
-  Read https://artificialminded.com/free/claude-code-skills and walk me through it one step at a time.
+  Read https://www.artificialminded.com/free/claude-code-skills and walk me through it one step at a time.
   Before you start, ask me what I already have set up: Claude Code, Node.js, and which kind of project I work on (web app, mobile, video, something else).
   Then recommend one skill from the page that fits my project, and walk me through installing it. Show me the exact command, tell me the licence and anything the section says to watch out for, and wait until I say it worked before we try a second one.
   Do not run anything on my machine without telling me first. If a skill needs a paid account or an API key, say so before we start.

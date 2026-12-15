@@ -6,7 +6,8 @@ import path from "node:path";
 import { Marked, type Tokens } from "marked";
 
 export const FREE_BASE = "/free";
-export const SITE_URL = "https://artificialminded.com";
+// The primary host: artificialminded.com redirects to www.
+export const SITE_URL = "https://www.artificialminded.com";
 export const YOUTUBE_CHANNEL = "https://www.youtube.com/@rikgpt?sub_confirmation=1";
 
 export type Section = {

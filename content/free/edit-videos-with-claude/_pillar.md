@@ -15,7 +15,7 @@ before: |
   Optional: an Apify account for pulling reels, and a paid Higgsfield plan for AI visuals
 today: Open Claude Code in your footage folder and have it write a STYLE.md from three videos you love (steps 1 and 2 of the 7-step guide).
 copy_for_claude: |
-  Read https://artificialminded.com/free/edit-videos-with-claude and walk me through it one step at a time.
+  Read https://www.artificialminded.com/free/edit-videos-with-claude and walk me through it one step at a time.
   Before you start, ask me what I already have set up: Claude Code, ffmpeg, Python, an ElevenLabs key, a folder of footage, and which kind of videos I make.
   Then take one section at a time, starting with "Edit your videos with Claude Code in 7 steps". Tell me the exact command or prompt for the step, wait until I say it worked, and only then move on.
   Do not run anything on my machine without telling me first. If a step needs a paid account, say so before we start it.

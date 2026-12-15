@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { getPillars, fmtDate, STANDALONE, FREE_BASE } from "@/lib/free";
+import { getPillars, fmtDate, STANDALONE, FREE_BASE, SITE_URL } from "@/lib/free";
 import FreeList, { type Card } from "@/components/free/FreeList";
 import EmailBox from "@/components/free/EmailBox";
 import FreeTracker from "@/components/free/FreeTracker";
@@ -10,9 +10,9 @@ export const metadata: Metadata = {
   title: { absolute: "Free Claude guides, skills and prompts | RikGPT" },
   description:
     "Every free guide from RikGPT: edit videos with Claude, free Claude Code skills and tools, copy-paste prompts and setups. No email needed.",
-  alternates: { canonical: FREE_BASE },
+  alternates: { canonical: `${SITE_URL}${FREE_BASE}` },
   robots: { index: true, follow: true },
-  openGraph: { title: "Every free guide I've made | RikGPT", url: FREE_BASE, type: "website" },
+  openGraph: { title: "Every free guide I've made | RikGPT", url: `${SITE_URL}${FREE_BASE}`, type: "website" },
 };
 
 export default function FreeIndex() {

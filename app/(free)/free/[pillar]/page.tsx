@@ -18,7 +18,7 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: { params: Promise<{ pillar: string }> }): Promise<Metadata> {
   const p = getPillar((await params).pillar);
   if (!p) return {};
-  const url = `${FREE_BASE}/${p.slug}`;
+  const url = `${SITE_URL}${FREE_BASE}/${p.slug}`;
   return {
     title: { absolute: `${p.h1} | RikGPT` },
     description: p.description,
