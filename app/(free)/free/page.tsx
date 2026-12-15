@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { getPillars, fmtDate, STANDALONE, FREE_BASE, SITE_URL } from "@/lib/free";
+import { getPillars, fmtDate, STANDALONE, FREE_BASE, SITE_URL, EMAIL_ON } from "@/lib/free";
 import FreeList, { type Card } from "@/components/free/FreeList";
 import EmailBox from "@/components/free/EmailBox";
 import FreeTracker from "@/components/free/FreeTracker";
@@ -57,7 +57,7 @@ export default function FreeIndex() {
         </p>
         <h1>Every free guide I've made</h1>
         <p className="fr-lede">Claude, agents and video editing. The prompts, skills and setups from my videos. Always free, no email needed.</p>
-        <EmailBox source="free" keyword="free" compact />
+        {EMAIL_ON && <EmailBox source="free" keyword="free" compact />}
       </section>
 
       <section aria-labelledby="fr-guides-h">
@@ -97,7 +97,7 @@ export default function FreeIndex() {
 
       <FreeList cards={cards} chips={chips} />
 
-      <EmailBox source="free" keyword="free" />
+      {EMAIL_ON && <EmailBox source="free" keyword="free" />}
       <FreeFooter />
     </div>
   );

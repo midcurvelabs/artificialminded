@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getPillars, getPillar, fmtDate, FREE_BASE, SITE_URL, YOUTUBE_CHANNEL } from "@/lib/free";
+import { getPillars, getPillar, fmtDate, FREE_BASE, SITE_URL, EMAIL_ON, YOUTUBE_CHANNEL } from "@/lib/free";
 import CopyEnhancer from "@/components/free/CopyEnhancer";
 import CopyForClaude from "@/components/free/CopyForClaude";
 import VideoEmbed from "@/components/free/VideoEmbed";
@@ -131,7 +131,7 @@ export default async function PillarPage({ params }: { params: Promise<{ pillar:
         </section>
       )}
 
-      <EmailBox source={keyword} keyword={keyword} />
+      {EMAIL_ON && <EmailBox source={keyword} keyword={keyword} />}
       <FreeFooter />
     </div>
   );
