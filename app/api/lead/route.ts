@@ -1,10 +1,11 @@
 import { NextResponse } from "next/server";
 import { GAPS, QUESTIONS, RESULT_SLUGS, type GapId } from "@/lib/owner-test";
 import { sendMail } from "@/lib/mail";
-import { CONSENT_TEXT, CONSENT_VERSION } from "@/lib/consent";
+import { CONSENT_TEXT, CONSENT_VERSION, FREE_CONSENT_TEXT, FREE_CONSENT_VERSION } from "@/lib/consent";
 import { saveLead } from "@/lib/store";
 
 // POST /api/lead  body: { email, consent: true, result, answers, sourceUrl }
+// or, from the free guides hub: { email, consent: true, kind: "free", source, sourceUrl }
 // Stores the email with its consent record. Refuses without the ticked consent box.
 
 const EMAIL = /^[^\s@<>"'&]+@[^\s@<>"'&]+\.[^\s@<>"'&]+$/;
@@ -23,6 +24,38 @@ export async function POST(req: Request) {
   if (!EMAIL.test(email)) return NextResponse.json({ error: "Please enter a valid email." }, { status: 400 });
   if (body?.consent !== true) return NextResponse.json({ error: "Please tick the consent box." }, { status: 400 });
 
+  const ip = (req.headers.get("x-forwarded-for") || "").split(",")[0].trim() || null;
+
+  // Free guides hub signup (/free). No result, no answers, its own consent wording.
+  if (body?.kind === "free") {
+    const source = String(body?.source ?? "");
+    if (!/^free(\/[a-z0-9-]{1,80}(#[a-z0-9-]{1,80})?)?$/.test(source)) {
+      return NextResponse.json({ error: "Bad request" }, { status: 400 });
+    }
+    try {
+      await saveLead({
+        email,
+        consent_text: FREE_CONSENT_TEXT,
+        consent_version: FREE_CONSENT_VERSION,
+        consent_ip: ip,
+        consent_user_agent: req.headers.get("user-agent")?.slice(0, 300) ?? null,
+        consent_source_url: typeof body?.sourceUrl === "string" ? body.sourceUrl.slice(0, 300) : null,
+        consented_at: new Date().toISOString(),
+        marketing_consent: true,
+        source,
+        role_tag: null,
+        team_size: null,
+        result: null,
+        answers: {},
+      });
+    } catch (e) {
+      console.error("[lead:free]", e);
+      return NextResponse.json({ error: "Could not save. Please try again." }, { status: 500 });
+    }
+    // Capture only (Rik, 15 Dec 2026: "use defaults"): no welcome email until Rik approves its text.
+    return NextResponse.json({ ok: true });
+  }
+
   const result = String(body?.result ?? "");
   if (!RESULT_SLUGS.includes(result)) return NextResponse.json({ error: "Bad request" }, { status: 400 });
 
@@ -33,7 +66,6 @@ export async function POST(req: Request) {
     if (Number.isInteger(v) && v >= 0 && v < q.options.length) answers[q.id] = v;
   }
 
-  const ip = (req.headers.get("x-forwarded-for") || "").split(",")[0].trim() || null;
   try {
     await saveLead({
       email,

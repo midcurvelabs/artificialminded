@@ -20,6 +20,9 @@ Next.js 15 App Router, React 19, TypeScript, plain CSS. Local dev: `npx next dev
 | `/rikgpt` | Unlinked since 15 Nov. Case study; every number lives in `lib/proof.ts` with its vault file |
 | `/privacy`, `/terms`, `/delete-my-data` | GDPR baseline pages |
 | `/<keyword>` | Lead-magnet guides (`lib/magnets.ts`), noindex |
+| `/free` | Free guides hub (RikGPT), **public and indexed** (Rik, 15 Dec 2026). Index of every guide with filter, search and optional email signup |
+| `/free/<pillar>` | One complete guide per pillar, a section per short. Content in `content/free/` (format: `content/free/README.md`), loader `lib/free.ts`. Run `npm run free:check` after any content change |
+| `/sitemap.xml`, `/robots.txt` | Home and the `/free` pages only |
 | `/synapse` | Old 3D brain homepage, kept for later |
 | `/api/lead`, `/api/delete-my-data[/confirm]`, `/api/t` | Lead capture with consent log, Art. 17 erasure, cookieless event relay to PostHog |
 
@@ -32,3 +35,4 @@ Next.js 15 App Router, React 19, TypeScript, plain CSS. Local dev: `npx next dev
 - Consent box never pre-ticked; a wording change gets a new `CONSENT_VERSION` in `lib/consent.ts`.
 - Secrets (Supabase, Resend, PostHog) go in Vercel env; Rik adds them. Without them, leads go to `.data/` and mail prints to the console.
 - Any LLM call goes through OpenRouter, never a direct Anthropic key.
+- Free hub signups (`/api/lead` with `kind: "free"`) are capture only: no email is sent until Rik approves a welcome email. Their consent wording is `FREE_CONSENT_*` in `lib/consent.ts`.

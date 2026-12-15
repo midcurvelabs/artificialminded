@@ -10,7 +10,7 @@ export type MagnetMeta = {
 };
 
 // Paths the site already owns. A magnet keyword may never use these.
-export const RESERVED = ["api", "synapse", "test", "result", "rikgpt", "privacy", "terms", "delete-my-data"];
+export const RESERVED = ["api", "synapse", "test", "result", "rikgpt", "privacy", "terms", "delete-my-data", "free"];
 
 export const MAGNETS: MagnetMeta[] = [
   {

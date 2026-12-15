@@ -14,10 +14,10 @@ export type LeadRow = {
   consent_source_url: string | null;
   consented_at: string;
   marketing_consent: boolean;
-  source: string; // "owner-test"
+  source: string; // "owner-test", or "free", "free/<pillar>#<section>"
   role_tag: string | null; // Q1 answer
   team_size: string | null; // Q2 answer
-  result: string; // result slug
+  result: string | null; // Owner Test result slug, null for free-hub signups
   answers: Record<string, number>;
 };
 

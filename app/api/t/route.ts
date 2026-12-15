@@ -7,6 +7,9 @@ import { getMagnet } from "@/lib/magnets";
 const EVENTS = new Set(["magnet_view", "magnet_engaged", "magnet_copy", "magnet_finish"]);
 // The Owner Test sends these with keyword "owner-test" (anonymous, no answers, only the question number and result type).
 const TEST_EVENTS = new Set(["test_start", "test_question", "test_complete", "test_email_saved", "test_email_skipped"]);
+// The free guides hub sends these with keyword "free" or "free/<pillar>".
+const FREE_EVENTS = new Set(["free_view", "free_copy", "free_copy_claude", "free_video_play", "free_email_submit", "free_keep_reading"]);
+const FREE_KEYWORD = /^free(\/[a-z0-9-]{1,80})?$/;
 const UTM_KEYS = ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term"];
 const clip = (v: unknown, n = 100) => (typeof v === "string" ? v.slice(0, n) : undefined);
 
@@ -21,7 +24,8 @@ export async function POST(req: Request) {
   }
 
   const isTest = data?.keyword === "owner-test" && TEST_EVENTS.has(data?.event);
-  if (!isTest && (!EVENTS.has(data?.event) || !getMagnet(data?.keyword))) {
+  const isFree = typeof data?.keyword === "string" && FREE_KEYWORD.test(data.keyword) && FREE_EVENTS.has(data?.event);
+  if (!isTest && !isFree && (!EVENTS.has(data?.event) || !getMagnet(data?.keyword))) {
     return new NextResponse(null, { status: 400 });
   }
 
