@@ -103,3 +103,13 @@ export const FUNNEL: Sourced & { views: number; follows: number; pct: string; ig
   igTo: 207,
   igToDate: "25 Oct",
 };
+
+// Antwerp TikTok agency training + workflow build (anonymised by default).
+export const AGENCY_REPORTING: Sourced & { beforeMin: number; afterMin: number; teamSize: string } = {
+  source: "Antwerp social agency workflow build (Deliverable 03, Claude to Canva reporting)",
+  file: "02_projects/beclaire/fullsend/fullsend.md",
+  asOf: "2026-08-12",
+  beforeMin: 45,
+  afterMin: 10,
+  teamSize: "12-13",
+};

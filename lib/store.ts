@@ -14,11 +14,11 @@ export type LeadRow = {
   consent_source_url: string | null;
   consented_at: string;
   marketing_consent: boolean;
-  source: string; // "owner-test", or "free", "free/<pillar>#<section>"
-  role_tag: string | null; // Q1 answer
-  team_size: string | null; // Q2 answer
-  result: string | null; // Owner Test result slug, null for free-hub signups
-  answers: Record<string, number>;
+  source: string; // "owner-test", "free", "free/<pillar>#<section>", or "sprint"
+  role_tag: string | null; // Q1 answer or contact name
+  team_size: string | null; // Q2 answer or team size
+  result: string | null; // Owner Test result slug, null for free/sprint
+  answers: Record<string, number | string>;
 };
 
 export type DeletionRow = { token: string; email: string; expires_at: string; completed_at?: string | null };
