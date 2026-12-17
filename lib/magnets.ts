@@ -30,7 +30,7 @@ export const MAGNETS: MagnetMeta[] = [
 ];
 
 for (const m of MAGNETS) {
-  if (RESERVED.includes(m.keyword)) {
+  if (RESERVED.includes(m.keyword) || /^lf\d+$/.test(m.keyword)) { // /lfNN are YouTube short links (next.config.mjs)
     throw new Error(`Magnet keyword "${m.keyword}" collides with a reserved route`);
   }
 }
