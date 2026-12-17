@@ -74,5 +74,5 @@ Checklist when a long-form is packaged:
 2. Pick the pillar. A topic with no pillar needs Rik's yes on the new pillar's name before it is built.
 3. Write the section, run `npm run free:check` and check it renders locally.
 4. It goes live before the upload, or the same day. If the video has no id yet, leave `video:` out and add it once the video is uploaded.
-5. Only then does `/packaging` put the deep link in line 1 of the description: `https://www.artificialminded.com/free/<pillar>?utm_source=yt&utm_medium=description&utm_content=lfNN#<section-id>`, with text that says what is there ("🎁 The token check prompt from this video: <link>"). No section live means no hub line, and never the bare `/free` link.
-6. After the deploy, fetch the link and confirm the prompt's first line is on the page.
+5. Only then does `/packaging` link it in the description, as a short link on our own domain, `https://artificialminded.com/lfNN` (Rik, 17 Dec 2026: no UTM tail on show, and line 1 stays about the video). Add one line per video to `redirects()` in `next.config.mjs` (307 to `/free/<pillar>?utm_source=yt&utm_medium=description&utm_content=lfNN#<section-id>`). The line sits next to the thing it gives away, e.g. "Copy it, or grab it from the free hub: https://artificialminded.com/lf20". No section live means no hub line, and never the bare `/free` link.
+6. After the deploy, open the short link, check it lands on the section with the UTMs, and confirm the prompt's first line is on the page.
