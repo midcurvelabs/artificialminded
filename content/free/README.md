@@ -45,6 +45,11 @@ The body under the fences is the intro (markdown, 1 to 3 short paragraphs).
 | `added` | yes | `YYYY-MM-DD` the section went live (the original page date) |
 | `checked` | yes | `YYYY-MM-DD` the links and facts were last verified |
 | `start_here` | no | `true` to feature it in "Start here" on the index (max 5 across all pillars) |
+| `video` | long-form sections | YouTube id of the long-form the section comes from. Embedded in the section, adds the "From the video" label and chip. Leave it out until the video has an id (upload day) |
+| `video_title` | with `video` | The video's live title |
+| `lf` | long-form sections | Long-form number, e.g. `20`. The `id` must start with `lf20-` |
+| `related` | no | Comma-separated section ids (any pillar) shown as "Related" links under the section, e.g. `140-tokeneconomizer, opus-vs-sonnet-cost` |
+| `no_prompt` | no | `true` for a long-form section that is a tour or setup with no copy-paste prompt (the check otherwise requires a ```prompt block) |
 
 Body: markdown. Use `###` for sub-heads (the section title is the `##`, rendered by the template; never write a `##` yourself). Fenced blocks:
 
@@ -58,3 +63,16 @@ Body: markdown. Use `###` for sub-heads (the section title is the `##`, rendered
 - Every third-party repo or skill: link, author, licence. No licence file means write "free on GitHub" and no licence claim.
 - No em dashes. No "viral", no "grow your account".
 - `checked` moves only when someone actually re-opened the links.
+
+## Long-form sections (from 17 Dec 2026)
+
+A long-form video gets one section, id `lfNN-<slug>` (for example `lf20-token-check-prompt`), titled as a claim, in the pillar that fits. It holds the prompt in a ```prompt block, what it does, the embedded video (`video:`) and `related:` links to the short sections on the same topic. Copy prompts word for word from the video's files or the transcript. A prompt that was only described in the video, never shown or written down, does not get a section.
+
+Checklist when a long-form is packaged:
+
+1. List every prompt, skill, repo or setup the video shows or promises, with its time. Skip anything only described.
+2. Pick the pillar. A topic with no pillar needs Rik's yes on the new pillar's name before it is built.
+3. Write the section, run `npm run free:check` and check it renders locally.
+4. It goes live before the upload, or the same day. If the video has no id yet, leave `video:` out and add it once the video is uploaded.
+5. Only then does `/packaging` put the deep link in line 1 of the description: `https://www.artificialminded.com/free/<pillar>?utm_source=yt&utm_medium=description&utm_content=lfNN#<section-id>`, with text that says what is there ("🎁 The token check prompt from this video: <link>"). No section live means no hub line, and never the bare `/free` link.
+6. After the deploy, fetch the link and confirm the prompt's first line is on the page.

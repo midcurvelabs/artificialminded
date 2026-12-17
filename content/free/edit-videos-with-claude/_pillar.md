@@ -6,7 +6,7 @@ description: A free, step by step guide to editing videos with Claude Code: your
 order: 1
 started: 2026-10-28
 video: S6EW0r0AZcc
-video_title: Claude edits my content
+video_title: How I Edit Every Video With Claude Code (Full System)
 before: |
   Claude Code, on a paid Claude plan or with an API key
   ffmpeg and Python installed on your computer

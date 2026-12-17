@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getPillars, getPillar, fmtDate, FREE_BASE, SITE_URL, EMAIL_ON, YOUTUBE_CHANNEL } from "@/lib/free";
+import { getPillars, getPillar, findSection, fmtDate, FREE_BASE, SITE_URL, EMAIL_ON, YOUTUBE_CHANNEL } from "@/lib/free";
 import CopyEnhancer from "@/components/free/CopyEnhancer";
 import CopyForClaude from "@/components/free/CopyForClaude";
 import VideoEmbed from "@/components/free/VideoEmbed";
@@ -59,7 +59,7 @@ export default async function PillarPage({ params }: { params: Promise<{ pillar:
 
       <section className="fr-hero">
         <p className="fr-label">
-          Started {fmtDate(p.started)} · Checked {fmtDate(p.checked)} · {p.sections.length} sections
+          Started {fmtDate(p.started)} · Checked {fmtDate(p.checked)} · {p.sections.length} {p.sections.length === 1 ? "section" : "sections"}
         </p>
         <h1>{p.h1}</h1>
         <p className="fr-lede">{p.subline}</p>
@@ -100,12 +100,33 @@ export default async function PillarPage({ params }: { params: Promise<{ pillar:
       {p.sections.map((s) => (
         <section key={s.id} id={s.id} className="fr-sec">
           <p className="fr-label">
+            {(s.video || s.lf) && <span className="fr-from">From the video{s.lf ? ` (long-form ${s.lf})` : ""} · </span>}
             {s.short ? `From short ${s.short} · ` : ""}Added {fmtDate(s.added)} · Checked {fmtDate(s.checked)}
           </p>
           <h2 className="fr-h2">
             <a href={`#${s.id}`} className="fr-anchor">{s.title}</a>
           </h2>
+          {s.video && s.videoTitle && (
+            <div className="fr-sec-video">
+              <VideoEmbed id={s.video} title={s.videoTitle} keyword={`${keyword}#${s.id}`} />
+            </div>
+          )}
           <div className="fr-prose" dangerouslySetInnerHTML={{ __html: s.html }} />
+          {s.related.length > 0 && (
+            <p className="fr-related">
+              <span className="fr-label">Related</span>{" "}
+              {s.related.map((id, i) => {
+                const r = findSection(id);
+                if (!r) return null;
+                return (
+                  <span key={id}>
+                    {i > 0 ? " · " : ""}
+                    <Link href={`${FREE_BASE}/${r.pillar.slug}#${r.section.id}`}>{r.section.title}</Link>
+                  </span>
+                );
+              })}
+            </p>
+          )}
         </section>
       ))}
 

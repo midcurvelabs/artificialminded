@@ -27,7 +27,8 @@ export default function FreeIndex() {
         pillarTitle: p.title,
         added: s.added,
         addedLabel: fmtDate(s.added),
-        video: false,
+        video: Boolean(s.video),
+        fromVideo: Boolean(s.video || s.lf),
       })),
     ),
     ...STANDALONE.map((g) => ({
@@ -66,7 +67,7 @@ export default function FreeIndex() {
           {pillars.map((p) => (
             <li key={p.slug}>
               <Link href={`${FREE_BASE}/${p.slug}`} className="fr-pillar">
-                <span className="fr-label">{p.sections.length} sections{p.video ? " · with video" : ""}</span>
+                <span className="fr-label">{p.sections.length} {p.sections.length === 1 ? "section" : "sections"}{p.video ? " · with video" : ""}</span>
                 <span className="fr-pillar-t">{p.h1}</span>
                 <span className="fr-card-s">{p.subline}</span>
                 <span className="fr-arrow" aria-hidden>→</span>

@@ -60,6 +60,7 @@ if (process.argv[2] === "add") {
 
 const problems = [];
 const ids = new Map();
+const relatedRefs = []; // [file, id] pairs, resolved after every section is read
 let startHere = 0;
 const orders = new Set();
 
@@ -102,12 +103,22 @@ for (const pillar of readdirSync(ROOT, { withFileTypes: true }).filter((d) => d.
     if (data.added && data.checked && data.checked < data.added) problems.push(`${rel}: checked is before added`);
     if (data.summary && data.summary.length > 140) problems.push(`${rel}: summary is ${data.summary.length} chars (max 140)`);
     if (data.start_here === "true") startHere++;
+    if (data.video || data.lf) {
+      // A long-form section. `video` is added on upload day if the video has no id yet.
+      if (data.video && !/^[A-Za-z0-9_-]{11}$/.test(data.video)) problems.push(`${rel}: video must be an 11-character YouTube id`);
+      if (data.video && !data.video_title) problems.push(`${rel}: video needs video_title`);
+      if (!data.lf || !/^\d{1,3}$/.test(data.lf)) problems.push(`${rel}: a long-form section needs lf (the long-form number, e.g. 20)`);
+      if (data.id && data.lf && !data.id.startsWith(`lf${data.lf.padStart(2, "0")}-`)) problems.push(`${rel}: a long-form section id must start with lf${data.lf.padStart(2, "0")}-`);
+      if (!/^```prompt/m.test(body) && data.no_prompt !== "true") problems.push(`${rel}: a long-form section needs a prompt block (or no_prompt: true for a tour or setup section)`);
+    }
+    if (data.related) for (const r of data.related.split(",").map((x) => x.trim()).filter(Boolean)) relatedRefs.push([rel, r]);
     if (/^##\s/m.test(body.replace(/```[\s\S]*?```/g, ""))) problems.push(`${rel}: use ### for sub-heads; the template renders the ## title`);
     if (!body.trim()) problems.push(`${rel}: empty body`);
     const fences = (body.match(/^```/gm) || []).length;
     if (fences % 2) problems.push(`${rel}: unclosed code fence`);
   }
 }
+for (const [rel, r] of relatedRefs) if (!ids.has(r)) problems.push(`${rel}: related id "${r}" does not exist`);
 if (startHere > 5) problems.push(`start_here is set on ${startHere} sections (max 5)`);
 
 if (problems.length) {

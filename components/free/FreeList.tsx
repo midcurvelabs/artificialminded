@@ -12,6 +12,7 @@ export type Card = {
   added: string; // YYYY-MM-DD
   addedLabel: string;
   video: boolean;
+  fromVideo?: boolean; // a long-form section
 };
 
 type Sort = "newest" | "az";
@@ -26,7 +27,7 @@ export default function FreeList({ cards, chips }: { cards: Card[]; chips: { slu
     const list = cards.filter(
       (c) =>
         (pillar === "all" || c.pillar === pillar) &&
-        (!needle || `${c.title} ${c.summary} ${c.pillarTitle}`.toLowerCase().includes(needle)),
+        (!needle || `${c.title} ${c.summary} ${c.pillarTitle}${c.fromVideo ? " from the video long-form" : ""}`.toLowerCase().includes(needle)),
     );
     return [...list].sort((a, b) => (sort === "az" ? a.title.localeCompare(b.title) : b.added.localeCompare(a.added)));
   }, [cards, pillar, q, sort]);
@@ -57,7 +58,7 @@ export default function FreeList({ cards, chips }: { cards: Card[]; chips: { slu
             <Link href={c.href} className="fr-card">
               <span className="fr-card-meta">
                 <span>{c.pillarTitle}</span>
-                {c.video && <span className="fr-tag">Has video</span>}
+                {c.fromVideo ? <span className="fr-tag">From the video</span> : c.video && <span className="fr-tag">Has video</span>}
               </span>
               <span className="fr-card-t">{c.title}</span>
               <span className="fr-card-s">{c.summary}</span>

@@ -24,6 +24,11 @@ export type Section = {
   added: string;
   checked: string;
   startHere: boolean;
+  // Long-form sections only: the video the section comes from.
+  video: string | null;
+  videoTitle: string | null;
+  lf: string | null; // long-form number, e.g. "20"
+  related: string[]; // ids of related sections (resolved at render time)
   html: string;
 };
 
@@ -155,6 +160,10 @@ function loadPillar(slug: string): Pillar {
         added: needDate(s.data, "added", file),
         checked: needDate(s.data, "checked", file),
         startHere: s.data.start_here === "true",
+        video: s.data.video || null,
+        videoTitle: s.data.video_title || null,
+        lf: s.data.lf || null,
+        related: (s.data.related || "").split(",").map((x) => x.trim()).filter(Boolean),
         html: render(s.body, id),
       };
     })
@@ -202,6 +211,15 @@ export function getPillars(): Pillar[] {
 
 export function getPillar(slug: string): Pillar | undefined {
   return getPillars().find((p) => p.slug === slug);
+}
+
+// Find a section by id across all pillars (for "Related" links).
+export function findSection(id: string): { pillar: Pillar; section: Section } | undefined {
+  for (const pillar of getPillars()) {
+    const section = pillar.sections.find((s) => s.id === id);
+    if (section) return { pillar, section };
+  }
+  return undefined;
 }
 
 export function fmtDate(iso: string): string {

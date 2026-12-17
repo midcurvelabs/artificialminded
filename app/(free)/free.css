@@ -200,3 +200,9 @@ body:has(.fr) { background: var(--bone, #f3f2ed); }
 
 .fr button:focus-visible, .fr a:focus-visible, .fr input:focus-visible, .fr select:focus-visible { outline: 3px solid var(--acid); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { .fr * { transition: none !important; scroll-behavior: auto !important; } }
+
+/* Long-form sections: the "From the video" label, the embedded video and related links */
+.fr-from { color: var(--ink); font-weight: 700; }
+.fr-sec-video { margin: 8px 0 12px; }
+.fr-related { margin: 12px 0 0; font-size: 14px; line-height: 1.6; }
+.fr-related a { color: inherit; text-underline-offset: 3px; }
