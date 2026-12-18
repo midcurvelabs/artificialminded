@@ -16,6 +16,7 @@ const nextConfig = {
       { source: "/lf10", destination: yt("lf10", "ai-agents-that-run-the-work", "lf10-three-grok-bot-prompts"), permanent: false },
       { source: "/lf11", destination: yt("lf11", "ai-agents-that-run-the-work", "lf11-content-os-tour"), permanent: false },
       { source: "/lf20", destination: yt("lf20", "save-on-ai-costs", "lf20-token-check-prompt"), permanent: false },
+      { source: "/lf25", destination: yt("lf25", "claude-code-skills", "lf25-thumbnail-skill"), permanent: false },
     ];
   },
   async headers() {
