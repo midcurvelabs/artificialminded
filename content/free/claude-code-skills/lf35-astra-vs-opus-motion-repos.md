@@ -4,7 +4,7 @@ title: The 10 free motion graphics repos from my Astra vs Opus 5.6 blind test
 summary: All 10 repos GPT-6.3 Astra and Claude Opus 5.6 each got, with licences, the two prompts and how to run it blind.
 dm_word: SKILLS
 lf: 35
-video: sa3zJ8vZtvU
+video: ffATHw4uE_8
 video_title: I Tested GPT-6.3 Astra vs Opus 5.6. It Wasn't Even Close.
 added: 2026-12-22
 checked: 2026-12-22
