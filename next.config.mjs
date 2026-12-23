@@ -19,6 +19,7 @@ const nextConfig = {
       { source: "/lf24", destination: yt("lf24", "edit-videos-with-claude", "lf24-motion-repos-blind-test"), permanent: false },
       { source: "/lf25", destination: yt("lf25", "claude-code-skills", "lf25-thumbnail-skill"), permanent: false },
       { source: "/lf35", destination: yt("lf35", "claude-code-skills", "lf35-astra-vs-opus-motion-repos"), permanent: false },
+      { source: "/lf36", destination: yt("lf36", "claude-code-skills", "lf36-opus-56-vs-55-sonnet-design-test"), permanent: false },
     ];
   },
   async headers() {
