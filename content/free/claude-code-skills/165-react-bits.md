@@ -4,7 +4,7 @@ title: Add 220+ free animated React components with your coding agent
 summary: React Bits has free animated text, hover effects and 67 backgrounds that Claude Code, Cursor or Codex can add to your app.
 short: 165
 dm_word: SKILLS
-added: 2026-12-24
+added: 2026-12-23
 checked: 2026-12-24
 related: 154-sakuga-vfx-buttons, 157-make-interfaces-feel-better
 ---

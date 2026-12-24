@@ -4,7 +4,7 @@ title: Make AI drafts sound like you wrote them
 summary: Humanizer is a free skill that checks your draft for 26 AI-writing patterns and rewrites it, in your own voice if you want.
 short: 172
 dm_word: SKILLS
-added: 2026-12-24
+added: 2026-12-23
 checked: 2026-12-24
 ---
 

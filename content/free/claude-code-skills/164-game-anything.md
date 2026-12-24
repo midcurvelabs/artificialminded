@@ -4,7 +4,7 @@ title: Turn what you're learning into a game you can play
 summary: Game-Anything is a free tool that has your coding agent build a browser game around any topic, plus 22 games to play now.
 short: 164
 dm_word: SKILLS
-added: 2026-12-24
+added: 2026-12-23
 checked: 2026-12-24
 ---
 
