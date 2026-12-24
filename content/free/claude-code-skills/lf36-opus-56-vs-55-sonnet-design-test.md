@@ -4,6 +4,8 @@ title: The 6 design skills and 7 briefs from my Opus 5.6 vs 5.5 vs Sonnet 5.6 bl
 summary: All 6 free design skills, with licences, the 7 briefs word for word and how to run the test blind.
 dm_word: SKILLS
 lf: 36
+video: IvOKhRDSj-o
+video_title: I Tested Claude Opus 5.6 vs Opus 5.5 vs Sonnet 5.6 (Blind)
 added: 2026-12-22
 checked: 2026-12-22
 related: lf35-astra-vs-opus-motion-repos
