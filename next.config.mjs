@@ -20,8 +20,7 @@ const nextConfig = {
       { source: "/lf25", destination: yt("lf25", "claude-code-skills", "lf25-thumbnail-skill"), permanent: false },
       { source: "/lf35", destination: yt("lf35", "claude-code-skills", "lf35-astra-vs-opus-motion-repos"), permanent: false },
       { source: "/lf36", destination: yt("lf36", "claude-code-skills", "lf36-opus-56-vs-55-sonnet-design-test"), permanent: false },
-      { source: "/lf39", destination: yt("lf39", "edit-videos-with-claude", "lf39-editing-styles"), permanent: false },
-      { source: "/lf39-pin", destination: yt("lf39", "edit-videos-with-claude", "lf39-editing-styles", "pinned_comment"), permanent: false },
+      // LF39 logs aggregate short-link hits in app/lf39 and app/lf39-pin.
     ];
   },
   async headers() {
