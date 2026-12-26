@@ -5,6 +5,7 @@ import { getPillars, getPillar, findSection, fmtDate, FREE_BASE, SITE_URL, EMAIL
 import CopyEnhancer from "@/components/free/CopyEnhancer";
 import CopyForClaude from "@/components/free/CopyForClaude";
 import VideoEmbed from "@/components/free/VideoEmbed";
+import EditingStyles from "@/components/free/EditingStyles";
 import EmailBox from "@/components/free/EmailBox";
 import FreeTracker from "@/components/free/FreeTracker";
 import { FreeHeader, FreeFooter } from "../../FreeChrome";
@@ -100,7 +101,7 @@ export default async function PillarPage({ params }: { params: Promise<{ pillar:
       {p.sections.map((s) => (
         <section key={s.id} id={s.id} className="fr-sec">
           <p className="fr-label">
-            {(s.video || s.lf) && <span className="fr-from">From the video{s.lf ? ` (long-form ${s.lf})` : ""} · </span>}
+            {(s.video || s.lf) && <span className="fr-from">From the video{s.lf && s.id !== "lf39-editing-styles" ? ` (long-form ${s.lf})` : ""} · </span>}
             {s.short ? `From short ${s.short} · ` : ""}Added {fmtDate(s.added)} · Checked {fmtDate(s.checked)}
           </p>
           <h2 className="fr-h2">
@@ -111,7 +112,12 @@ export default async function PillarPage({ params }: { params: Promise<{ pillar:
               <VideoEmbed id={s.video} title={s.videoTitle} keyword={`${keyword}#${s.id}`} />
             </div>
           )}
+          {s.id === "lf39-editing-styles" && <EditingStyles keyword={keyword} />}
           <div className="fr-prose" dangerouslySetInnerHTML={{ __html: s.html }} />
+          {s.id === "lf39-editing-styles" && (
+            EMAIL_ON ? <EmailBox source={keyword + "#" + s.id} keyword={keyword} compact /> :
+              <p className="fr-sub">For updates, <a href="https://github.com/midcurvelabs/claude-video-editing-skills">open the GitHub repo</a> and select <strong>Watch</strong>.</p>
+          )}
           {s.related.length > 0 && (
             <p className="fr-related">
               <span className="fr-label">Related</span>{" "}

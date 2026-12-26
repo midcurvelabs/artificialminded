@@ -8,7 +8,7 @@ const EVENTS = new Set(["magnet_view", "magnet_engaged", "magnet_copy", "magnet_
 // The Owner Test sends these with keyword "owner-test" (anonymous, no answers, only the question number and result type).
 const TEST_EVENTS = new Set(["test_start", "test_question", "test_complete", "test_email_saved", "test_email_skipped"]);
 // The free guides hub sends these with keyword "free" or "free/<pillar>".
-const FREE_EVENTS = new Set(["free_view", "free_copy", "free_copy_claude", "free_video_play", "free_email_submit", "free_keep_reading"]);
+const FREE_EVENTS = new Set(["free_skill_download", "free_view", "free_copy", "free_copy_claude", "free_video_play", "free_email_submit", "free_keep_reading"]);
 const FREE_KEYWORD = /^free(\/[a-z0-9-]{1,80})?$/;
 // 1-Day Team AI Sprint (/sprint) sends these with keyword "sprint".
 const SPRINT_EVENTS = new Set(["sprint_view", "sprint_cal_click", "sprint_request_sent"]);
