@@ -1,0 +1,70 @@
+name: Embed LF31 when public
+on:
+  workflow_dispatch:
+  schedule:
+    # YouTube release on 30 December at 16:30 UTC. Also catch changed dates.
+    - cron: '31,36,41,46,51,56 16 30 12 *'
+    - cron: '1,11,21,31,41,51 17-22 30 12 *'
+    - cron: '14 * * * *'
+permissions: {}
+concurrency:
+  group: lf31-guide-release
+  cancel-in-progress: false
+
+jobs:
+  check:
+    if: github.repository == 'midcurvelabs/artificialminded' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      state: ${{ steps.check.outputs.state }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Test release and non-public cases in a temporary directory
+        run: python3 scripts/test_lf31.py -v
+      - name: Confirm public channel feed and sample player from this runner
+        if: github.event_name == 'workflow_dispatch'
+        run: python3 scripts/lf31_embed.py test-feed
+      - name: Look for the exact public LF31 upload
+        id: check
+        run: python3 scripts/lf31_embed.py check
+
+  embed:
+    needs: check
+    if: needs.check.outputs.state == 'ready' || needs.check.outputs.state == 'present'
+    runs-on: ubuntu-latest
+    timeout-minutes: 9
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - id: apply
+        run: python3 scripts/lf31_embed.py apply
+      - if: steps.apply.outputs.state == 'ready'
+        run: |
+          set -eu
+          guide='content/free/edit-videos-with-claude/lf31-free-video-tools.md'
+          npm run free:check
+          git diff --check
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- "$guide"
+          git commit -m 'Embed the public LF31 video in its guide' -- "$guide"
+          git push origin HEAD:main
+      - run: python3 scripts/lf31_embed.py verify
+
+  finish:
+    needs: embed
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions:
+      actions: write
+    steps:
+      - name: Stop this one-time workflow after both public links verify
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow disable lf31-embed.yml --repo midcurvelabs/artificialminded
