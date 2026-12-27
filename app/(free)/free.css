@@ -206,3 +206,20 @@ body:has(.fr) { background: var(--bone, #f3f2ed); }
 .fr-sec-video { margin: 8px 0 12px; }
 .fr-related { margin: 12px 0 0; font-size: 14px; line-height: 1.6; }
 .fr-related a { color: inherit; text-underline-offset: 3px; }
+
+/* LF31 keeps the five steps and their tools together on small screens. */
+#lf31-free-video-tools .fr-prose { width: 100%; max-width: 74ch; }
+#lf31-free-video-tools h3 { scroll-margin-top: 20px; border-top: 1px solid var(--rule); padding-top: 20px; }
+#lf31-free-video-tools h3:target { text-decoration: underline; text-decoration-color: var(--acid); text-decoration-thickness: 4px; }
+#lf31-free-video-tools .fr-code pre code { white-space: pre-wrap; overflow-wrap: anywhere; }
+.lf31-steps { border-block: 1px solid var(--ink); margin-block: 20px; }
+.lf31-steps > div { display: grid; grid-template-columns: 11rem 1fr; align-items: center; padding: 8px 0; gap: 6px; }
+.lf31-steps > div + div { border-top: 1px solid var(--rule); }
+.lf31-steps strong { font: 600 12px var(--mono); text-transform: uppercase; letter-spacing: .05em; }
+.lf31-steps span { display: flex; flex-wrap: wrap; gap: 5px; }
+.lf31-steps a { font-size: 15px; padding: 5px 10px; text-decoration: none; background: var(--paper); border: 1px solid var(--rule); }
+.lf31-steps a:is(:hover, :focus-visible) { color: #050505; background: var(--acid); border-color: var(--ink); }
+@media (max-width: 640px) {
+  .lf31-steps > div { grid-template-columns: 1fr; padding: 10px 0; }
+  .lf31-steps a { font-size: 14px; padding: 8px; }
+}

@@ -101,7 +101,7 @@ export default async function PillarPage({ params }: { params: Promise<{ pillar:
       {p.sections.map((s) => (
         <section key={s.id} id={s.id} className="fr-sec">
           <p className="fr-label">
-            {(s.video || s.lf) && <span className="fr-from">From the video{s.lf && s.id !== "lf39-editing-styles" ? ` (long-form ${s.lf})` : ""} · </span>}
+            {(s.video || s.lf) && <span className="fr-from">From the video{s.lf && !["lf39-editing-styles", "lf31-free-video-tools"].includes(s.id) ? ` (long-form ${s.lf})` : ""} · </span>}
             {s.short ? `From short ${s.short} · ` : ""}Added {fmtDate(s.added)} · Checked {fmtDate(s.checked)}
           </p>
           <h2 className="fr-h2">

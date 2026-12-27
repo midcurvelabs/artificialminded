@@ -113,3 +113,14 @@ export const AGENCY_REPORTING: Sourced & { beforeMin: number; afterMin: number; 
   afterMin: 10,
   teamSize: "12-13",
 };
+
+// The film-day notes record the take, the final edit and the five-step recap.
+// The setup sheet and demo commands document the tool choices and edit settings.
+export const LF31: Sourced & {
+  tools: number; steps: number; take: string; edit: string; threshold: number; marginSeconds: number;
+} = {
+  source: "LF31 freetools, v8 transcript and demonstrated settings",
+  file: "02_projects/RikGPT/youtube/31-12-free-ai-video-tools/_video.md",
+  asOf: "2026-12-27",
+  tools: 12, steps: 5, take: "28:20", edit: "6:20", threshold: 0.02, marginSeconds: 0.15,
+};
