@@ -60,6 +60,8 @@ if (process.argv[2] === "add") {
 
 const problems = [];
 const ids = new Map();
+const longForms = new Map();
+const uploads = new Map();
 const relatedRefs = []; // [file, id] pairs, resolved after every section is read
 let startHere = 0;
 const orders = new Set();
@@ -104,7 +106,20 @@ for (const pillar of readdirSync(ROOT, { withFileTypes: true }).filter((d) => d.
     if (data.summary && data.summary.length > 140) problems.push(`${rel}: summary is ${data.summary.length} chars (max 140)`);
     if (data.start_here === "true") startHere++;
     if (data.video || data.lf) {
-      // A long-form section. `video` is added on upload day if the video has no id yet.
+      // A pending long-form is registered by its LF number, with optional private matching hints.
+      if (data.lf) {
+        const label = data.lf.padStart(2, "0");
+        if (longForms.has(label)) problems.push(`${rel}: LF${label} also used in ${longForms.get(label)}`);
+        longForms.set(label, rel);
+      }
+      if (data.video_title && !data.video) problems.push(`${rel}: video_title needs a public video`);
+      for (const key of ["opening_sha256", "upload_sha256"]) {
+        if (key in data && !/^[a-f0-9]{64}$/.test(data[key])) problems.push(`${rel}: malformed ${key}`);
+      }
+      if (data.upload_sha256) {
+        if (uploads.has(data.upload_sha256)) problems.push(`${rel}: upload already used in ${uploads.get(data.upload_sha256)}`);
+        uploads.set(data.upload_sha256, rel);
+      }
       if (data.video && !/^[A-Za-z0-9_-]{11}$/.test(data.video)) problems.push(`${rel}: video must be an 11-character YouTube id`);
       if (data.video && !data.video_title) problems.push(`${rel}: video needs video_title`);
       if (!data.lf || !/^\d{1,3}$/.test(data.lf)) problems.push(`${rel}: a long-form section needs lf (the long-form number, e.g. 20)`);

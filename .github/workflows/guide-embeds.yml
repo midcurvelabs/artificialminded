@@ -1,0 +1,64 @@
+name: Embed public RikGPT long-forms
+on:
+  workflow_dispatch:
+  schedule:
+    # First check one minute after the usual half-hour releases.
+    - cron: '1,11,21,31,41,51 * * * *'
+permissions: {}
+concurrency:
+  group: rikgpt-guide-releases
+  cancel-in-progress: false
+
+jobs:
+  check:
+    if: github.repository == 'midcurvelabs/artificialminded' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      labels: ${{ steps.check.outputs.labels }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - run: python3 -B scripts/test_guide_embeds.py -v
+      - name: Check the public feed and a sample long-form player
+        if: github.event_name == 'workflow_dispatch'
+        run: python3 scripts/guide_embeds.py test-feed
+      - name: Match public uploads to waiting guide sections
+        id: check
+        run: python3 scripts/guide_embeds.py check
+
+  embed:
+    needs: check
+    if: needs.check.outputs.labels != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: main
+      - id: apply
+        run: python3 scripts/guide_embeds.py apply
+      - name: Commit only validated guide sections
+        if: steps.apply.outputs.labels != ''
+        run: |
+          set -euo pipefail
+          npm run free:check
+          git diff --check
+          git add -u -- 'content/free/*/lf*.md'
+          git diff --cached --name-only
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Embed newly public RikGPT long-form videos in their guides'
+          git push origin HEAD:main
+      - name: Verify the deployed players and YouTube embeds
+        if: steps.apply.outputs.labels != ''
+        env:
+          LABELS: ${{ steps.apply.outputs.labels }}
+        run: |
+          read -ra guides <<< "$LABELS"
+          python3 scripts/guide_embeds.py verify "${guides[@]}"

@@ -3,6 +3,7 @@ id: lf31-free-video-tools
 title: 12 free tools I use to edit video with Claude
 summary: Mac setup for HyperFrames, Remotion, Three.js, auto-editor, Whisper, screen recording, OpenCV, Playwright, yt-dlp, Obsidian, FFmpeg and v2.
 lf: 31
+upload_sha256: 2047d5678f5ed677cdd41f656c8d91d992ab659d9600588dfa2d52dc94a65f44
 no_prompt: true
 added: 2026-12-27
 checked: 2026-12-27

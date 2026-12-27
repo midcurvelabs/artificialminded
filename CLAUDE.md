@@ -28,6 +28,8 @@ Next.js 15 App Router, React 19, TypeScript, plain CSS. Local dev: `npx next dev
 
 ## Rules
 
+- Every new RikGPT long-form guide uses the shared `guide-embeds.yml` workflow. Use one `lf` number per section and register the pack using `content/free/README.md`. Keep private uploads out of the public repo. The workflow adds the player only on a verified public match.
+
 - Never invent a number. Add it to `lib/proof.ts` with its file and date first.
 - No em dashes. No "viral", no "grow your account".
 - Homepage stays abstract (Rik, 15 Nov): the brain plus small corner labels, nothing else. Positioning is a hint (two short lines bottom left), not a pitch. No sections, prices, numbers or news framing. New content means swapping a line, not adding a block.

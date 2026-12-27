@@ -3,6 +3,7 @@ id: lf39-editing-styles
 title: Edit one clip 8 ways with Claude Code
 summary: Try Kallaway, statue, paper documentary, terminal, blueprint, comic book, risograph and 3D on your own clip. Get all 8 skills.
 lf: 39
+upload_sha256: 539937c479887094e61f612b30838de84a666bb10e803b98e72f569209ae19eb
 added: 2026-12-26
 checked: 2026-12-26
 related: lf09-claude-edit-system, 104-claude-code-edit-7-steps, 97-12-motion-libraries
