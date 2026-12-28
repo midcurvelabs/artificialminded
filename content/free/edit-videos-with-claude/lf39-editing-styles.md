@@ -7,6 +7,8 @@ upload_sha256: 539937c479887094e61f612b30838de84a666bb10e803b98e72f569209ae19eb
 added: 2026-12-26
 checked: 2026-12-26
 related: lf09-claude-edit-system, 104-claude-code-edit-7-steps, 97-12-motion-libraries
+video: GRgnG8bzdm8
+video_title: I Taught Claude the 3 Most Addictive Editing Styles
 ---
 
 ### Try it on your own clip
