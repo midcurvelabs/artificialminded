@@ -31,7 +31,7 @@ export default function PrivacyPage() {
 
         <h2>Stopping email and removing records</h2>
         <p><Link href="/unsubscribe">Unsubscribe</Link> to stop all guide updates and occasional notes for your address. Confirming takes effect immediately. We can still reply to enquiries and send results or privacy links you request.</p>
-        <p>We keep signup records while you subscribe. After you unsubscribe we keep your consent and withdrawal history to document your choice. We keep enquiries and correspondence while handling your request and for any related follow-up or dispute.</p>
+        <p>We keep signup records while you subscribe. After you unsubscribe we keep your consent and withdrawal history to document your choice. Any Owner Test answers and results you submitted also stay on file until you request deletion. We keep enquiries and correspondence while handling your request and for any related follow-up or dispute.</p>
         <p><Link href="/delete-my-data">Request deletion</Link> to remove matching enquiries, test answers, signup records and consent history from the active database. The link expires after 24 hours. Your address remains in the request record so we can document how it was handled. This does not recall email or cancel bookings. Contact us to review those records separately.</p>
         <p>Encrypted database backups rotate through 14 daily slots. Older copies can remain on an offline device until it reconnects and the slots are replaced. We keep invoices for the period required by accounting law.</p>
 
