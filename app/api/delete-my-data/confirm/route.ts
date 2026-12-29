@@ -1,12 +1,13 @@
 import { NextResponse } from "next/server";
 import { confirmDeletion } from "@/lib/store";
 
-// GDPR Art. 17, step 2 of 2: the link from the confirmation email. Erases, then shows the outcome page.
-export async function GET(req: Request) {
+// Require an explicit action. Email scanners must not erase data by opening a link.
+export async function POST(req: Request) {
   const url = new URL(req.url);
-  const token = url.searchParams.get("token") || "";
+  const form = await req.formData().catch(() => null);
+  const token = form?.get("token");
   let status = "invalid";
-  if (/^[a-f0-9]{64}$/.test(token)) {
+  if (typeof token === "string" && /^[a-f0-9]{64}$/.test(token)) {
     try {
       status = (await confirmDeletion(token)) ? "done" : "invalid";
     } catch {

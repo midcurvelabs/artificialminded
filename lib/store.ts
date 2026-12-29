@@ -31,13 +31,23 @@ const PRIVATE = Boolean(AM_URL || AM_TOKEN);
 const LOCAL = process.env.NODE_ENV === "development" && !process.env.VERCEL && !SB_URL && !SB_KEY && !PRIVATE;
 const endpoint = PRIVATE ? AM_URL : SB_URL && SB_URL + "/rest/v1";
 const key = PRIVATE ? AM_TOKEN : SB_KEY;
-const safeUrl = !PRIVATE || AM_URL?.startsWith("https://") ||
+const safeUrl = !PRIVATE || AM_URL === "https://dm.artificialminded.com/_am/v1" ||
   (process.env.NODE_ENV === "test" && /^http:\/\/127\.0\.0\.1:\d+$/.test(AM_URL ?? ""));
-export const CAN_STORE = LOCAL || Boolean(endpoint && key && safeUrl);
+function writerValid() {
+  if (!PRIVATE || process.env.NODE_ENV === "test") return true;
+  try {
+    const claims = JSON.parse(Buffer.from((AM_TOKEN || "").split(".")[1], "base64url").toString("utf8"));
+    return claims.role === "am_writer" && claims.aud === "am-enquiries" && claims.exp * 1000 > Date.now() + 60000;
+  } catch {
+    return false;
+  }
+}
+// Expiry is an availability hint. PostgREST verifies the signature and enforces the grants.
+export const CAN_STORE = LOCAL || Boolean(endpoint && key && safeUrl && writerValid());
 const DATA_DIR = path.join(process.cwd(), ".data");
 
 function requestStore(pathAndQuery: string, init: RequestInit = {}) {
-  if (!CAN_STORE || !endpoint || !key) throw new Error("Storage unavailable");
+  if (!CAN_STORE || !endpoint || !key || !writerValid()) throw new Error("Storage unavailable");
   return fetch(`${endpoint}/${pathAndQuery}`, {
     ...init,
     redirect: "error",

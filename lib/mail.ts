@@ -1,6 +1,8 @@
 // Transactional email through Resend's HTTP API.
 // MAIL_FROM must be a sender on a domain verified in Resend.
 
+import { CONTACT_EMAIL } from "./site";
+
 export async function sendMail(to: string, subject: string, html: string) {
   const key = process.env.RESEND_API_KEY?.trim();
   if (!key) throw new Error("Mail unavailable");
@@ -11,6 +13,7 @@ export async function sendMail(to: string, subject: string, html: string) {
     headers: { authorization: `Bearer ${key}`, "content-type": "application/json" },
     body: JSON.stringify({
       from: process.env.MAIL_FROM || "ArtificialMinded <hello@artificialminded.com>",
+      reply_to: CONTACT_EMAIL,
       to,
       subject,
       html,

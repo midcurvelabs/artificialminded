@@ -17,7 +17,7 @@ export async function POST(req: Request) {
   const token = randomBytes(32).toString("hex");
   const expires = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
   const base = process.env.NEXT_PUBLIC_BASE_URL || new URL(req.url).origin;
-  const confirmUrl = `${base}/api/delete-my-data/confirm?token=${token}`;
+  const confirmUrl = `${base}/delete-my-data#confirm=${token}`;
 
   try {
     await saveDeletionRequest({ token, email, expires_at: expires });
@@ -30,7 +30,7 @@ export async function POST(req: Request) {
       email,
       "Confirm deletion of your data",
       `<p>You asked us to delete all data linked to <strong>${email}</strong>.</p>
-       <p><a href="${confirmUrl}">Confirm the deletion</a>. The link works for 24 hours.</p>
+       <p><a href="${confirmUrl}">Review your request</a>, then choose Confirm deletion. The link works for 24 hours.</p>
        <p>If you did not ask for this, ignore this email and nothing is deleted.</p>
        <p>ArtificialMinded, ${ENTITY.name} · ${CONTACT_EMAIL}</p>`,
     );

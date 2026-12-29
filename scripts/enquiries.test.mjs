@@ -94,7 +94,10 @@ async function fixture(t, { url = true, key = true, mail = "ok", db = "ok" } = {
       return { status: res.status, data: await res.json() };
     },
     async confirm(token) {
-      const res = await confirmation.GET(new Request("https://fixture.invalid/confirm?token=" + token));
+      assert.equal(confirmation.GET, undefined);
+      const res = await confirmation.POST(new Request("https://fixture.invalid/confirm", {
+        method: "POST", body: new URLSearchParams({token}),
+      }));
       return new URL(res.headers.get("location")).searchParams.get("status");
     },
   };

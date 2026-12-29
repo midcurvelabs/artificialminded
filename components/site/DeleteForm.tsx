@@ -1,11 +1,30 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 export default function DeleteForm() {
   const [email, setEmail] = useState("");
   const [state, setState] = useState<"idle" | "busy" | "sent">("idle");
   const [error, setError] = useState("");
+
+  const [confirmation, setConfirmation] = useState("");
+  useEffect(() => {
+    const token = new URLSearchParams(window.location.hash.slice(1)).get("confirm");
+    if (token && /^[a-f0-9]{64}$/.test(token)) {
+      setConfirmation(token);
+      window.history.replaceState(window.history.state, "", window.location.pathname);
+    }
+  }, []);
+
+  if (confirmation) {
+    return (
+      <form className="am-form" method="post" action="/api/delete-my-data/confirm">
+        <p>Remove all matching enquiries, test answers and consent records? This cannot be undone.</p>
+        <input type="hidden" name="token" value={confirmation} />
+        <div><button type="submit" className="am-btn">Confirm deletion</button></div>
+      </form>
+    );
+  }
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
