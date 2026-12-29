@@ -22,7 +22,7 @@ const COPY = {
     eyebrow: "ARTIFICIALMINDED · 1-DAY TEAM AI SPRINT",
     h1: "In 1 dag van losse ChatGPT-tabs naar 2 werkende AI-workflows in jullie eigen tools.",
     lede: "Geen theoretische cursus die na een week stof verzamelt. We mappen jullie grootste tijdvreters in de voormiddag en bouwen in de namiddag samen 2 echte workflows live in jullie eigen Claude, Notion, ClickUp, Slack of Google Workspace.",
-    ctaPrimary: "Plan 15-min Fit Check",
+    ctaPrimary: "Plan een Fit Check (30 min)",
     ctaSecondary: "Direct datum aanvragen",
     ctaNote: `Vaste prijs EUR ${SPRINT_PRICE_EUR.toLocaleString("nl-BE")} excl. btw · Max ${SPRINT_CAP_PER_MONTH} sprints per maand`,
     proofLabel: "BEWEZEN RESULTATEN (GEEN DEMO-SLIDES)",
@@ -87,7 +87,7 @@ const COPY = {
     afterBody: `Geen verplicht vervolg. Jullie bezitten alles wat we bouwen. Wil je daarna dat ik 1 dag per week mee aan boord blijf om elke maand nieuwe workflows live te zetten? Dan kan je instappen als Embedded AI Partner (EUR ${SPRINT_RETAINER_EUR.toLocaleString("nl-BE")}/maand, 4 dagen/maand, maandelijks opzegbaar met 14 dagen).`,
     formEyebrow: "DIRECT AANVRAGEN",
     formTitle: "Liever meteen een datum vastleggen?",
-    formSub: "Laat je gegevens achter en ik stuur je binnen 1 werkdag 2 concrete datums in januari plus de 1-pagina bevestiging. Of boek direct een 15-minuten Fit Check.",
+    formSub: "Laat je gegevens achter en ik stuur je binnen 1 werkdag 2 concrete datums in januari plus de 1-pagina bevestiging. Of boek een Fit Check van 30 minuten.",
     fName: "Jouw naam",
     fEmail: "Werk e-mail",
     fAgency: "Agency / bedrijf",
@@ -103,7 +103,9 @@ const COPY = {
     fConsent: SPRINT_CONSENT_TEXT_NL,
     fSubmit: "Aanvraag versturen",
     fSending: "Versturen...",
-    fOk: "Ontvangen. Ik kom binnen 1 werkdag terug met 2 concrete datums. Wil je sneller schakelen? Boek hierboven direct de 15-min Fit Check.",
+    fOk: "Ontvangen. Ik kom binnen 1 werkdag terug met 2 concrete datums.",
+    unavailable: "Je kan nu geen datum aanvragen via het formulier. Plan een gesprek om je Sprint te bespreken.",
+    savedOnly: "Je aanvraag is opgeslagen, maar het is niet zeker dat Rik een melding kreeg. Je hoeft het formulier niet opnieuw in te vullen.",
     faqEyebrow: "VEELGESTELDE VRAGEN",
     faqs: [
       {
@@ -128,7 +130,7 @@ const COPY = {
     eyebrow: "ARTIFICIALMINDED · 1-DAY TEAM AI SPRINT",
     h1: "Go from scattered ChatGPT tabs to 2 live AI workflows in your team's own tools in 1 day.",
     lede: "Not a theory workshop that collects dust by Monday. We audit your biggest weekly time sinks in the morning and build 2 real workflows live inside your own Claude, Notion, ClickUp, Slack or Google Workspace in the afternoon.",
-    ctaPrimary: "Book 15-min Fit Check",
+    ctaPrimary: "Book a 30-minute Fit Check",
     ctaSecondary: "Request a date directly",
     ctaNote: `Fixed EUR ${SPRINT_PRICE_EUR.toLocaleString("en-US")} excl. VAT · Max ${SPRINT_CAP_PER_MONTH} sprints per month`,
     proofLabel: "VERIFIED PROOF (NO SLIDEWARE)",
@@ -193,7 +195,7 @@ const COPY = {
     afterBody: `No mandatory retainer. You own everything we build. If you want me to stay embedded 1 day a week to ship new workflows every month until your team runs everything solo, you can add the Embedded AI Partner option (EUR ${SPRINT_RETAINER_EUR.toLocaleString("en-US")}/mo, 4 days/mo, 14 days' notice).`,
     formEyebrow: "DIRECT DATE REQUEST",
     formTitle: "Prefer to lock a date directly?",
-    formSub: "Leave your details and I will reply within 1 business day with 2 concrete dates plus the 1-page order confirmation. Or book a 15-minute Fit Check above.",
+    formSub: "Leave your details and I will reply within 1 business day with 2 concrete dates plus the 1-page order confirmation. Or book a 30-minute Fit Check above.",
     fName: "Your name",
     fEmail: "Work email",
     fAgency: "Agency / company",
@@ -209,7 +211,9 @@ const COPY = {
     fConsent: SPRINT_CONSENT_TEXT_EN,
     fSubmit: "Send date request",
     fSending: "Sending...",
-    fOk: "Received. I will reply within 1 business day with 2 concrete dates. Want to move faster? Book the 15-min Fit Check above.",
+    fOk: "Received. I will reply within 1 business day with 2 concrete dates.",
+    unavailable: "The date request form is unavailable. Book a call to discuss your Sprint.",
+    savedOnly: "Your request is saved. We couldn't confirm that Rik was notified. No need to submit again.",
     faqEyebrow: "COMMON QUESTIONS",
     faqs: [
       {
@@ -232,7 +236,7 @@ const COPY = {
   },
 } as const;
 
-export default function SprintClient({ initialLang = "nl" }: { initialLang?: Lang }) {
+export default function SprintClient({ initialLang = "nl", canStore }: { initialLang?: Lang; canStore: boolean }) {
   const [lang, setLang] = useState<Lang>(initialLang);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -243,13 +247,14 @@ export default function SprintClient({ initialLang = "nl" }: { initialLang?: Lan
   const [consent, setConsent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
-  const [ok, setOk] = useState(false);
+  const [saved, setSaved] = useState<"notified" | "stored" | null>(null);
 
   useEffect(() => {
     track("sprint_view", "sprint", { lang });
   }, [lang]);
 
   const c = COPY[lang];
+  const booking = <a className="am-btn" href={SPRINT_BOOKING_URL} target="_blank" rel="noopener">{c.ctaPrimary}</a>;
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -277,10 +282,10 @@ export default function SprintClient({ initialLang = "nl" }: { initialLang?: Lan
         }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        setErr(data.error || (lang === "nl" ? "Er ging iets mis." : "Something went wrong."));
+      if (!res.ok || data?.ok !== true) {
+        setErr(data?.error || (lang === "nl" ? "Er ging iets mis." : "Something went wrong."));
       } else {
-        setOk(true);
+        setSaved(data.mailAccepted === true ? "notified" : "stored");
         track("sprint_request_sent", "sprint", { lang, format });
       }
     } catch {
@@ -312,7 +317,7 @@ export default function SprintClient({ initialLang = "nl" }: { initialLang?: Lan
           >
             {c.ctaPrimary}
           </a>
-          <a href="#request" className="am-btn ghost">{c.ctaSecondary}</a>
+          {canStore && <a href="#request" className="am-btn ghost">{c.ctaSecondary}</a>}
           <span className="am-cta-note">{c.ctaNote}</span>
         </div>
       </section>
@@ -409,16 +414,21 @@ export default function SprintClient({ initialLang = "nl" }: { initialLang?: Lan
       </section>
 
       <section className="am-shell" id="request">
-        <div className="am-section-head">
-          <span className="am-label">{c.formEyebrow}</span>
-          <h2 className="am-h2">{c.formTitle}</h2>
-          <p className="am-body">{c.formSub}</p>
-        </div>
-        <form className="am-form am-narrow" onSubmit={submit}>
-          {ok ? (
-            <div className="am-ok">{c.fOk}</div>
-          ) : (
-            <>
+        {!canStore || saved ? (
+          <div className="am-stack am-narrow" role="status">
+            <p className={saved ? "am-ok" : "am-body"}>
+              {!canStore ? c.unavailable : saved === "stored" ? c.savedOnly : c.fOk}
+            </p>
+            <div>{booking}</div>
+          </div>
+        ) : (
+          <>
+            <div className="am-section-head">
+              <span className="am-label">{c.formEyebrow}</span>
+              <h2 className="am-h2">{c.formTitle}</h2>
+              <p className="am-body">{c.formSub}</p>
+            </div>
+            <form className="am-form am-narrow" onSubmit={submit}>
               <div className="am-field-grid">
                 <div className="am-field">
                   <label htmlFor="sp-name">{c.fName}</label>
@@ -468,15 +478,15 @@ export default function SprintClient({ initialLang = "nl" }: { initialLang?: Lan
                   {c.fConsent} (<Link href="/privacy">Privacy</Link>)
                 </span>
               </label>
-              {err && <div className="am-err">{err}</div>}
+              {err && <div role="alert" className="am-stack"><div className="am-err">{err}</div><div>{booking}</div></div>}
               <div>
                 <button type="submit" className="am-btn" disabled={busy}>
                   {busy ? c.fSending : c.fSubmit}
                 </button>
               </div>
-            </>
-          )}
-        </form>
+            </form>
+          </>
+        )}
       </section>
 
       <section className="am-shell">

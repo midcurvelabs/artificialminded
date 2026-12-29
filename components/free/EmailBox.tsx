@@ -24,7 +24,7 @@ export default function EmailBox({ source, keyword, compact = false }: { source:
         body: JSON.stringify({ email, consent: true, kind: "free", source, sourceUrl: window.location.href.slice(0, 300) }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data?.error || "Could not save. Try again.");
+      if (!res.ok || data?.ok !== true) throw new Error(data?.error || "Could not save. Try again.");
       setState("done");
       track("free_email_submit", keyword, { source });
     } catch (err: any) {
@@ -36,8 +36,8 @@ export default function EmailBox({ source, keyword, compact = false }: { source:
   if (state === "done") {
     return (
       <div className={`fr-email${compact ? " fr-email-compact" : ""}`}>
-        <h2 className="fr-email-h">You're in.</h2>
-        <p>New guides land in your inbox when I add them. Every email has an unsubscribe link.</p>
+        <h2 className="fr-email-h">Signup saved.</h2>
+        <p>You can keep reading all the guides here.</p>
       </div>
     );
   }

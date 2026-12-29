@@ -1,0 +1,187 @@
+// node --test scripts/enquiries.test.mjs (Node 22.15+). No network, real credentials or submissions.
+import assert from "node:assert/strict";
+import { registerHooks } from "node:module";
+import { test, afterEach } from "node:test";
+import { promises as fs } from "node:fs";
+
+process.env.NODE_ENV = "production";
+process.env.NEXT_PUBLIC_BASE_URL = "https://fixture.invalid";
+delete process.env.POSTHOG_KEY;
+delete process.env.MAIL_FROM;
+delete process.env.NEXT_PUBLIC_SPRINT_CAL_URL;
+
+// Resolve the same TypeScript aliases as Next. Re-evaluate the server config for each fixture.
+let run = 0;
+registerHooks({
+  resolve(id, ctx, next) {
+    if (id === "next/server") return next("next/server.js", ctx);
+    if (id.startsWith("@/lib/")) return next(new URL("../" + id.slice(2) + ".ts?run=" + run, import.meta.url).href, ctx);
+    if (id.startsWith("./") && ctx.parentURL?.startsWith(new URL("../lib/", import.meta.url).href))
+      return next(new URL(id + ".ts?run=" + run, ctx.parentURL).href, ctx);
+    return next(id, ctx);
+  },
+});
+const consent = await import("../lib/consent.ts");
+const email = "fixture_name+test@example.invalid";
+const sprint = { kind: "sprint", lang: "nl", name: "Fixture", agency: "Sample", bottleneck: "test note" };
+const free = { kind: "free", source: "free/claude-code-skills" };
+const owner = { result: "fine", answers: { q1: 0, q2: 1 } };
+const flows = [sprint, free, owner, null]; // null = deletion request
+
+let calls, rows, logs, disk;
+afterEach(() => {
+  assert.equal(disk, 0);
+  assert.ok(logs.every(args => args.length === 1 && /^\[[a-z:/-]+\]$/.test(args[0])), "unexpected log payload");
+});
+
+async function fixture(t, { url = true, key = true, mail = "ok", db = "ok" } = {}) {
+  process.env.SUPABASE_URL = url ? "https://db.invalid" : "";
+  process.env.SUPABASE_SERVICE_ROLE_KEY = key ? "fixture" : " ";
+  process.env.RESEND_API_KEY = mail === "missing" ? "" : "fixture";
+  calls = []; rows = []; logs = []; disk = 0;
+  for (const method of ["error", "log", "warn"]) t.mock.method(console, method, (...args) => logs.push(args));
+  for (const method of ["readFile", "mkdir", "writeFile"]) {
+    const original = fs[method];
+    t.mock.method(fs, method, (...args) => {
+      if (String(args[0]).includes(".data/") || String(args[0]).endsWith("/.data")) {
+        disk++;
+        throw Error("local storage attempted");
+      }
+      return original(...args);
+    });
+  }
+  t.mock.method(globalThis, "fetch", async (url, init) => {
+    const { pathname, searchParams, origin } = new URL(url);
+    const method = init.method || "GET";
+    calls.push(method + " " + pathname);
+    if (origin === "https://api.resend.com") {
+      if (mail === "throw") throw Error(email);
+      if (mail === "reject") return new Response(null, { status: 403 });
+      return Response.json(mail === "ok" ? { id: "fixture" } : {});
+    }
+    if (origin !== "https://db.invalid" || db === "throw") throw Error(email);
+    if (db === method) return new Response(null, { status: 500 });
+    if (method === "POST") {
+      if (db === "html") return new Response("<html/>");
+      rows.push(JSON.parse(init.body));
+      return new Response(null, { status: 201 });
+    }
+    if (method === "GET") return Response.json(rows.filter(r => "eq." + r.token === searchParams.get("token")));
+    if (method === "DELETE") rows = rows.filter(r => r.token || "eq." + r.email !== searchParams.get("email"));
+    if (method === "PATCH") {
+      if (db === "no-match") return Response.json([]);
+      const update = JSON.parse(init.body);
+      Object.assign(rows.find(r => "eq." + r.token === searchParams.get("token")), update);
+      return Response.json([update]);
+    }
+    return new Response(null, { status: 204 });
+  });
+  const load = path => import("../" + path + ".ts?run=" + run);
+  run++;
+  const { EMAIL_ON } = await load("lib/free");
+  assert.equal(EMAIL_ON, url && key);
+  const lead = await load("app/api/lead/route");
+  const deletion = await load("app/api/delete-my-data/route");
+  const confirmation = await load("app/api/delete-my-data/confirm/route");
+  return {
+    async post(flow, tick = true) {
+      const body = flow ? { email, consent: tick, ...flow } : { email };
+      const res = await (flow ? lead : deletion).POST(new Request("https://fixture.invalid", {
+        method: "POST", body: JSON.stringify(body),
+      }));
+      return { status: res.status, data: await res.json() };
+    },
+    async confirm(token) {
+      const res = await confirmation.GET(new Request("https://fixture.invalid/confirm?token=" + token));
+      return new URL(res.headers.get("location")).searchParams.get("status");
+    },
+  };
+}
+
+test("all lead types require explicit boolean consent", async t => {
+  const { post } = await fixture(t);
+  for (const flow of [sprint, free, owner]) for (const tick of [false, null, "true"]) {
+    assert.equal((await post(flow, tick)).status, 400);
+  }
+  assert.deepEqual(calls, []);
+});
+
+for (const options of [{ url: false, key: false }, { url: false }, { key: false }, { db: "POST" }, { db: "throw" }, { db: "html" }]) {
+  test("no success, mail or file fallback " + JSON.stringify(options), async t => {
+    const { post, confirm } = await fixture(t, options);
+    for (const flow of flows) {
+      const { status, data } = await post(flow);
+      assert.equal(status, 503);
+      assert.ok(!data.ok && !data.saved);
+    }
+    assert.equal(rows.length, 0);
+    assert.ok(calls.every(c => c.startsWith("POST /rest/v1/")));
+    if (!options.db) {
+      assert.equal(await confirm("a".repeat(64)), "error");
+      assert.deepEqual(calls, []);
+    }
+  });
+}
+
+test("correct consent, sources and mail order, guides remain capture only", async t => {
+  const { post } = await fixture(t);
+  for (const [flow, source, text, version, marketing] of [
+    [sprint, "sprint:nl", consent.SPRINT_CONSENT_TEXT_NL, consent.SPRINT_CONSENT_VERSION, false],
+    [{ ...sprint, lang: "en" }, "sprint:en", consent.SPRINT_CONSENT_TEXT_EN, consent.SPRINT_CONSENT_VERSION, false],
+    [free, free.source, consent.FREE_CONSENT_TEXT, consent.FREE_CONSENT_VERSION, true],
+    [owner, "owner-test", consent.CONSENT_TEXT, consent.CONSENT_VERSION, true],
+  ]) {
+    calls.length = 0;
+    const { data } = await post(flow);
+    assert.equal(data.ok, true);
+    assert.equal(data.mailAccepted, flow === free ? undefined : true);
+    assert.deepEqual(calls, ["POST /rest/v1/am_leads", ...(flow === free ? [] : ["POST /emails"])]);
+    const r = rows.at(-1);
+    assert.deepEqual([r.email, r.source, r.consent_text, r.consent_version, r.marketing_consent], [email, source, text, version, marketing]);
+    assert.ok(Date.parse(r.consented_at));
+  }
+});
+
+for (const mail of ["missing", "reject", "throw", "empty"]) {
+  test("stored once even when mail is " + mail, async t => {
+    const { post } = await fixture(t, { mail });
+    for (const flow of [sprint, owner]) {
+      assert.deepEqual(await post(flow), { status: 200, data: { ok: true, mailAccepted: false } });
+    }
+    const { status, data } = await post(null);
+    assert.equal(status, 503);
+    assert.ok(data.saved && !data.ok && data.mailAccepted === false);
+    assert.equal(rows.length, 3);
+    assert.equal(rows[0].answers.bottleneck, sprint.bottleneck);
+    assert.equal(rows[1].result, owner.result);
+    assert.ok(rows[2].token && !rows[2].completed_at);
+    assert.equal(calls.filter(c => c.endsWith("/emails")).length, mail === "missing" ? 0 : 3);
+    assert.equal(logs.length, 3);
+  });
+}
+
+for (const db of ["GET", "DELETE", "PATCH", "no-match", "ok"]) {
+  test("deletion confirmation " + db, async t => {
+    const { post, confirm } = await fixture(t, { db });
+    await post(free);
+    await post({ ...free, email: email.replace("_", "x") });
+    assert.deepEqual(await post(null), { status: 200, data: { ok: true, mailAccepted: true } });
+    assert.deepEqual(calls.slice(-2), ["POST /rest/v1/am_deletion_requests", "POST /emails"]);
+    const request = rows.at(-1);
+    assert.equal(await confirm(request.token), db === "ok" ? "done" : "error");
+    if (db === "ok") {
+      assert.ok(request.completed_at && request.email === email);
+      assert.equal(rows.length, 2);
+      assert.equal(rows[0].email, email.replace("_", "x"));
+      assert.equal(await confirm(request.token), "invalid");
+    }
+  });
+}
+test("no analytics fallback logging", async t => {
+  await fixture(t);
+  const { POST } = await import("../app/api/t/route.ts");
+  await POST(new Request("https://fixture.invalid", { method: "POST",
+    body: JSON.stringify({ keyword: "sprint", event: "sprint_view", referrer: email }) }));
+  assert.deepEqual(logs, []);
+  assert.deepEqual(calls, []);
+});

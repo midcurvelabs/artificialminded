@@ -57,9 +57,9 @@ export async function POST(req: Request) {
         result: null,
         answers: {},
       });
-    } catch (e) {
-      console.error("[lead:free]", e);
-      return NextResponse.json({ error: "Could not save. Please try again." }, { status: 500 });
+    } catch {
+      console.error("[lead:free]");
+      return NextResponse.json({ error: "Could not save. Please try again." }, { status: 503 });
     }
     // Capture only (Rik, 15 Dec 2026: "use defaults"): no welcome email until Rik approves its text.
     return NextResponse.json({ ok: true });
@@ -95,11 +95,11 @@ export async function POST(req: Request) {
         result: format,
         answers: { name, agency, teamSize, format, bottleneck, lang },
       });
-    } catch (e) {
-      console.error("[lead:sprint]", e);
+    } catch {
+      console.error("[lead:sprint]");
       return NextResponse.json(
         { error: lang === "nl" ? "Opslaan mislukt. Probeer opnieuw of boek direct via de kalender." : "Could not save. Please try again or book directly on the calendar." },
-        { status: 500 },
+        { status: 503 },
       );
     }
     try {
@@ -115,10 +115,11 @@ export async function POST(req: Request) {
          <p><strong>Bottleneck:</strong> ${esc(bottleneck || "n/a")}</p>
          <p><strong>Lang:</strong> ${lang}</p>`,
       );
-    } catch (e) {
-      console.error("[lead:sprint:mail]", e);
+    } catch {
+      console.error("[lead:sprint:mail]");
+      return NextResponse.json({ ok: true, mailAccepted: false });
     }
-    return NextResponse.json({ ok: true });
+    return NextResponse.json({ ok: true, mailAccepted: true });
   }
 
   const result = String(body?.result ?? "");
@@ -147,9 +148,9 @@ export async function POST(req: Request) {
       result,
       answers,
     });
-  } catch (e) {
-    console.error("[lead]", e);
-    return NextResponse.json({ error: "Could not save. You can still see your result." }, { status: 500 });
+  } catch {
+    console.error("[lead]");
+    return NextResponse.json({ error: "Could not save. You can still see your result." }, { status: 503 });
   }
 
   // Send the result. A mail failure never blocks the result page.
@@ -169,8 +170,9 @@ export async function POST(req: Request) {
       `${lines}<p><a href="${base}${resultPath}">See your result page</a></p>
        <p>ArtificialMinded · <a href="${base}/delete-my-data">Delete my data</a></p>`,
     );
-  } catch (e) {
-    console.error("[lead:mail]", e);
+  } catch {
+    console.error("[lead:mail]");
+    return NextResponse.json({ ok: true, mailAccepted: false });
   }
-  return NextResponse.json({ ok: true });
+  return NextResponse.json({ ok: true, mailAccepted: true });
 }

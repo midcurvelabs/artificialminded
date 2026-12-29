@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { CAN_STORE } from "@/lib/store";
+import BookButton from "@/components/site/BookButton";
 import DeleteForm from "@/components/site/DeleteForm";
 import { CONTACT_EMAIL } from "@/lib/site";
 
@@ -8,9 +10,9 @@ import { CONTACT_EMAIL } from "@/lib/site";
 export const metadata: Metadata = { title: "Delete my data", robots: { index: false, follow: true } };
 
 const STATUS: Record<string, { ok: boolean; text: string }> = {
-  done: { ok: true, text: "Done. Your email, test answers and consent record have been deleted." },
-  invalid: { ok: false, text: "That link has expired or was already used. Ask for a new one below." },
-  error: { ok: false, text: `Something went wrong on our side. Email ${CONTACT_EMAIL} and we will delete it by hand.` },
+  done: { ok: true, text: "Any matching leads, test answers and consent records have been removed. The deletion request still contains your email address." },
+  invalid: { ok: false, text: "That link is invalid, expired or already used." },
+  error: { ok: false, text: `We could not confirm completion. Contact ${CONTACT_EMAIL} for help.` },
 };
 
 export default async function DeletePage({ searchParams }: { searchParams: Promise<{ status?: string }> }) {
@@ -19,10 +21,11 @@ export default async function DeletePage({ searchParams }: { searchParams: Promi
     <div className="am-shell">
       <article className="am-legal">
         <h1>Delete my data</h1>
-        <p>Enter the email address you used. We send a confirmation link to that address, so nobody can delete someone else&apos;s data. When you click it, we delete your email, test answers and consent record. It happens at once; the legal limit is 30 days.</p>
+        {CAN_STORE && <p>Enter the email address you used. Follow the confirmation link to remove matching leads, answers and consent records. Your email address remains in the deletion request.</p>}
         {s && <div className={s.ok ? "am-ok" : "am-err"} role="status">{s.text}</div>}
-        <DeleteForm />
-        <p>No access to that inbox? Email <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>. More in <Link href="/privacy">Privacy</Link>.</p>
+        {CAN_STORE ? <DeleteForm /> : <p>The automatic deletion form is unavailable.</p>}
+        <p>For help with deletion, email <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>. More in <Link href="/privacy">Privacy</Link>.</p>
+        {!CAN_STORE && <div><BookButton label="Book a call with Rik" /></div>}
       </article>
     </div>
   );

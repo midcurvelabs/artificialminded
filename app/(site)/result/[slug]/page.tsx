@@ -58,10 +58,12 @@ export default async function ResultPage({ params, searchParams }: { params: Pro
   const { slug } = await params;
   const sp = await searchParams;
   const solo = sp.solo === "1";
-  const saved = sp.saved === "1";
+  const saved = sp.saved === "1" || sp.saved === "only";
   if (!RESULT_SLUGS.includes(slug)) notFound();
 
-  const savedNote = saved && <div className="am-ok">Saved. Your result is on its way to your inbox.</div>;
+  const savedNote = saved && <div className="am-ok" role="status">
+    {sp.saved === "only" ? "Saved. We couldn't confirm sending the email. Your result is below." : "Saved. Your result email was accepted for sending."}
+  </div>;
 
   if (slug === "fine") {
     return (

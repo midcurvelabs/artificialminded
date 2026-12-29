@@ -11,7 +11,7 @@ import { track } from "@/lib/track";
 
 const KEYS = "ABCDE";
 
-export default function OwnerTest() {
+export default function OwnerTest({ canStore }: { canStore: boolean }) {
   const router = useRouter();
   const [step, setStep] = useState(0); // 0..9 questions, 10 = email
   const [answers, setAnswers] = useState<Answers>({});
@@ -44,23 +44,25 @@ export default function OwnerTest() {
     if (!consent) return setError("Please tick the box, or skip and see your result.");
     setBusy(true);
     setError("");
+    let mailAccepted = false;
     try {
       const res = await fetch("/api/lead", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ email, consent, result: slug, href, answers, sourceUrl: window.location.href }),
       });
-      if (!res.ok) {
-        const j = await res.json().catch(() => ({}));
+      const j = await res.json().catch(() => ({}));
+      if (!res.ok || j?.ok !== true) {
         setBusy(false);
-        return setError(j.error || "Could not save. You can still see your result.");
+        return setError(j?.error || "Could not save. You can still see your result.");
       }
+      mailAccepted = j.mailAccepted === true;
     } catch {
       setBusy(false);
       return setError("Could not save. You can still see your result.");
     }
     track("test_email_saved", "owner-test", { result: slug });
-    router.push(href + (href.includes("?") ? "&" : "?") + "saved=1");
+    router.push(href + (href.includes("?") ? "&" : "?") + (mailAccepted ? "saved=1" : "saved=only"));
   }
 
   return (
@@ -86,6 +88,8 @@ export default function OwnerTest() {
             <span className="am-cta-note">No account. Nothing is saved until you choose to.</span>
           </div>
         </>
+      ) : !canStore ? (
+        <a className="am-btn" href={href}>Show my result without email</a>
       ) : (
         <>
           <div className="am-label">Done. Your result is ready.</div>

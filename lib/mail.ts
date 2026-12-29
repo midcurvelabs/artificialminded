@@ -1,14 +1,13 @@
-// Transactional email through Resend's HTTP API. Without RESEND_API_KEY (local dev) it logs instead.
+// Transactional email through Resend's HTTP API.
 // MAIL_FROM must be a sender on a domain verified in Resend.
 
 export async function sendMail(to: string, subject: string, html: string) {
-  const key = process.env.RESEND_API_KEY;
-  if (!key) {
-    console.log("[mail:dev]", { to, subject, html });
-    return;
-  }
+  const key = process.env.RESEND_API_KEY?.trim();
+  if (!key) throw new Error("Mail unavailable");
   const res = await fetch("https://api.resend.com/emails", {
     method: "POST",
+    redirect: "error",
+    signal: AbortSignal.timeout(4000),
     headers: { authorization: `Bearer ${key}`, "content-type": "application/json" },
     body: JSON.stringify({
       from: process.env.MAIL_FROM || "ArtificialMinded <hello@artificialminded.com>",
@@ -17,5 +16,5 @@ export async function sendMail(to: string, subject: string, html: string) {
       html,
     }),
   });
-  if (!res.ok) throw new Error(`resend failed: ${res.status}`);
+  if (!res.ok || !(await res.json())?.id) throw new Error("Mail acceptance unconfirmed");
 }

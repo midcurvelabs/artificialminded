@@ -1,3 +1,4 @@
+import { CAN_STORE } from "@/lib/store";
 import type { Metadata } from "next";
 import SprintClient from "@/components/site/SprintClient";
 import { SITE_URL } from "@/lib/free";
@@ -24,5 +25,5 @@ export default async function SprintPage({
 }) {
   const sp = await searchParams;
   const initialLang = sp?.lang === "en" ? "en" : "nl";
-  return <SprintClient initialLang={initialLang} />;
+  return <SprintClient canStore={CAN_STORE} initialLang={initialLang} />;
 }

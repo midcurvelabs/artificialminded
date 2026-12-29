@@ -9,8 +9,8 @@ export async function GET(req: Request) {
   if (/^[a-f0-9]{64}$/.test(token)) {
     try {
       status = (await confirmDeletion(token)) ? "done" : "invalid";
-    } catch (e) {
-      console.error("[delete-my-data/confirm]", e);
+    } catch {
+      console.error("[delete-my-data/confirm]");
       status = "error";
     }
   }

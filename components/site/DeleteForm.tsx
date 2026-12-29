@@ -16,10 +16,10 @@ export default function DeleteForm() {
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ email }),
     }).catch(() => null);
-    if (!res || !res.ok) {
-      const j = res ? await res.json().catch(() => ({})) : {};
+    const j = await res?.json().catch(() => null);
+    if (!res?.ok || j?.ok !== true || j.mailAccepted !== true) {
       setState("idle");
-      return setError(j.error || "Something went wrong. Please try again.");
+      return setError(j?.error || "Something went wrong. Please try again.");
     }
     setState("sent");
   }

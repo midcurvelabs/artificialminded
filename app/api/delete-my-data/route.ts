@@ -21,6 +21,11 @@ export async function POST(req: Request) {
 
   try {
     await saveDeletionRequest({ token, email, expires_at: expires });
+  } catch {
+    console.error("[delete-my-data:save]");
+    return NextResponse.json({ error: `Could not confirm your request. Contact ${CONTACT_EMAIL}.` }, { status: 503 });
+  }
+  try {
     await sendMail(
       email,
       "Confirm deletion of your data",
@@ -29,9 +34,13 @@ export async function POST(req: Request) {
        <p>If you did not ask for this, ignore this email and nothing is deleted.</p>
        <p>ArtificialMinded, ${ENTITY.name} · ${CONTACT_EMAIL}</p>`,
     );
-  } catch (e) {
-    console.error("[delete-my-data]", e);
-    return NextResponse.json({ error: `Something went wrong. Email ${CONTACT_EMAIL} and we will do it by hand.` }, { status: 500 });
+  } catch {
+    console.error("[delete-my-data:mail]");
+    return NextResponse.json({
+      saved: true,
+      mailAccepted: false,
+      error: `Request recorded. We couldn't confirm sending the link. Nothing has been deleted. Contact ${CONTACT_EMAIL}.`,
+    }, { status: 503 });
   }
-  return NextResponse.json({ ok: true });
+  return NextResponse.json({ ok: true, mailAccepted: true });
 }

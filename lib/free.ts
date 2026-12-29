@@ -8,9 +8,8 @@ import { Marked, type Tokens } from "marked";
 export const FREE_BASE = "/free";
 // The primary host: artificialminded.com redirects to www.
 export const SITE_URL = "https://www.artificialminded.com";
-// Signups need somewhere to go. Without the Supabase keys in Vercel, /api/lead would try to write a
-// local file (read-only on Vercel) and fail, so the email boxes stay hidden until Rik adds the keys.
-export const EMAIL_ON = Boolean(process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY) || process.env.NODE_ENV !== "production";
+// Only the optional signup depends on storage. Static pages need a rebuild after configuration.
+export { CAN_STORE as EMAIL_ON } from "./store";
 
 export const YOUTUBE_CHANNEL = "https://www.youtube.com/@rikgpt?sub_confirmation=1";
 

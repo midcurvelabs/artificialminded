@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { getMagnet } from "@/lib/magnets";
 
 // First-party relay for magnet-page and Owner Test events. Keeps the PostHog key server-side and
-// gets past ad blockers. Without POSTHOG_KEY it just logs, so local dev needs no setup.
+// gets past ad blockers. Without POSTHOG_KEY discard events, including arbitrary referrers and props.
 
 const EVENTS = new Set(["magnet_view", "magnet_engaged", "magnet_copy", "magnet_finish"]);
 // The Owner Test sends these with keyword "owner-test" (anonymous, no answers, only the question number and result type).
@@ -50,7 +50,6 @@ export async function POST(req: Request) {
 
   const key = process.env.POSTHOG_KEY;
   if (!key) {
-    console.log("[magnet-track]", data.event, properties);
     return new NextResponse(null, { status: 204 });
   }
 

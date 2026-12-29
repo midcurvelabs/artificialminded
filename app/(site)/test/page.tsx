@@ -1,3 +1,4 @@
+import { CAN_STORE } from "@/lib/store";
 import type { Metadata } from "next";
 import OwnerTest from "@/components/site/OwnerTest";
 
@@ -16,7 +17,7 @@ export default function TestPage() {
         </h1>
         <p className="am-lede">Find out which gap is costing you most. Ten questions, two minutes, a first fix at the end.</p>
       </section>
-      <OwnerTest />
+      <OwnerTest canStore={CAN_STORE} />
     </div>
   );
 }
