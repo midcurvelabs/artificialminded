@@ -29,7 +29,7 @@ export async function POST(req: Request) {
     await sendMail(
       email,
       "Confirm deletion of your data",
-      `<p>You asked us to delete all data linked to <strong>${email}</strong>.</p>
+      `<p>You asked us to remove enquiries, test answers and consent records for <strong>${email}</strong>. Your email address stays in the deletion request. Emails already sent are unaffected.</p>
        <p><a href="${confirmUrl}">Review your request</a>, then choose Confirm deletion. The link works for 24 hours.</p>
        <p>If you did not ask for this, ignore this email and nothing is deleted.</p>
        <p>ArtificialMinded, ${ENTITY.name} · ${CONTACT_EMAIL}</p>`,

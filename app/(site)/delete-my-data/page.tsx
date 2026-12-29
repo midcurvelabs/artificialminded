@@ -21,7 +21,6 @@ export default async function DeletePage({ searchParams }: { searchParams: Promi
     <div className="am-shell">
       <article className="am-legal">
         <h1>Delete my data</h1>
-        {CAN_STORE && <p>Enter the email address you used. Follow the confirmation link to remove matching leads, answers and consent records. Your email address remains in the deletion request.</p>}
         {s && <div className={s.ok ? "am-ok" : "am-err"} role="status">{s.text}</div>}
         {CAN_STORE ? <DeleteForm /> : <p>The automatic deletion form is unavailable.</p>}
         <p>For help with deletion, email <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>. More in <Link href="/privacy">Privacy</Link>.</p>

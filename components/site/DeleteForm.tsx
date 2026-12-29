@@ -19,7 +19,7 @@ export default function DeleteForm() {
   if (confirmation) {
     return (
       <form className="am-form" method="post" action="/api/delete-my-data/confirm">
-        <p>Remove all matching enquiries, test answers and consent records? This cannot be undone.</p>
+        <p>Remove all matching enquiries, test answers and consent records? This cannot be undone. Your address stays in the deletion request. Emails already sent are unaffected.</p>
         <input type="hidden" name="token" value={confirmation} />
         <div><button type="submit" className="am-btn">Confirm deletion</button></div>
       </form>
@@ -48,6 +48,7 @@ export default function DeleteForm() {
   }
   return (
     <form className="am-form" onSubmit={submit}>
+      <p>Enter the email address you used. Follow the link we send to confirm removal of matching enquiries, answers and consent records. Your address stays in the deletion request.</p>
       <label className="am-label" htmlFor="del-email">Email address to delete</label>
       <input id="del-email" className="am-input" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
       {error && <div className="am-err" role="alert">{error}</div>}
