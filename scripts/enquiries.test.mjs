@@ -6,6 +6,8 @@ import { promises as fs } from "node:fs";
 
 process.env.NODE_ENV = "production";
 process.env.NEXT_PUBLIC_BASE_URL = "https://fixture.invalid";
+delete process.env.AM_STORE_URL;
+delete process.env.AM_STORE_TOKEN;
 delete process.env.POSTHOG_KEY;
 delete process.env.MAIL_FROM;
 delete process.env.NEXT_PUBLIC_SPRINT_CAL_URL;
@@ -184,4 +186,18 @@ test("no analytics fallback logging", async t => {
     body: JSON.stringify({ keyword: "sprint", event: "sprint_view", referrer: email }) }));
   assert.deepEqual(logs, []);
   assert.deepEqual(calls, []);
+});
+
+test("partial or non-HTTPS private settings never fall through to Supabase", async t => {
+  await fixture(t);
+  for (const [url,token] of [["https://private.invalid",""],["","stub"],["http://127.0.0.1:18474","stub"]]) {
+    process.env.AM_STORE_URL=url;
+    process.env.AM_STORE_TOKEN=token;
+    const store=await import("../lib/store.ts?partial="+(++run));
+    assert.equal(store.CAN_STORE,false);
+    await assert.rejects(() => store.saveLead({email}),/Storage unavailable/);
+  }
+  assert.deepEqual(calls,[]);
+  delete process.env.AM_STORE_URL;
+  delete process.env.AM_STORE_TOKEN;
 });
