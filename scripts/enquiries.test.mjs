@@ -221,3 +221,65 @@ test("Sprint alerts route directly and deletion links require explicit POST", as
   assert.ok(letters[2].html.includes("/delete-my-data#confirm="));
   assert.ok(!letters[2].html.includes("?token="));
 });
+
+async function optoutFixture(t, issue = true, mail = "ok") {
+  await fixture(t, {mail});
+  process.env.AM_STORE_URL = "https://dm.artificialminded.com/_am/v1";
+  const claims = {role:"am_writer", aud:"am-enquiries", exp:Math.floor(Date.now()/1000)+3600};
+  process.env.AM_STORE_TOKEN = "fixture."+Buffer.from(JSON.stringify(claims)).toString("base64url")+".stub";
+  const rpc = [];
+  const original = globalThis.fetch;
+  t.mock.method(globalThis,"fetch",async (url, opts) => {
+    if (!url.startsWith(process.env.AM_STORE_URL || "https://dm.artificialminded.com/")) return original(url, opts);
+    rpc.push([new URL(url).pathname.split("/").pop(),JSON.parse(opts.body)]);
+    if (issue === "error") return new Response(null,{status:503});
+    return Response.json(issue);
+  });
+  const form = await import("../app/api/unsubscribe/route.ts?run=" + (++run));
+  const click = await import("../app/api/unsubscribe/one-click/[token]/route.ts?run=" + run);
+  t.after(() => { delete process.env.AM_STORE_URL; delete process.env.AM_STORE_TOKEN; });
+  const request = data => form.POST(new Request("https://fixture.invalid/api/unsubscribe",{
+    method:"POST", headers:{"content-type":"application/json"}, body:JSON.stringify(data),
+  }));
+  return {rpc,click,request};
+}
+
+test("opt-out email contains matching one-click and manual links, only a digest goes to storage",async t=>{
+  const {request,rpc,click}=await optoutFixture(t);
+  assert.equal((await request({email})).status,200);
+  assert.equal(letters.length,1);
+  const msg=letters[0];
+  const token=msg.html.match(/#confirm=([a-f0-9]{64})/)[1];
+  assert.equal(msg.headers["List-Unsubscribe"],"<https://fixture.invalid/api/unsubscribe/one-click/"+token+">");
+  assert.equal(msg.headers["List-Unsubscribe-Post"],"List-Unsubscribe=One-Click");
+  assert.equal(rpc[0][0],"issue_optout");
+  assert.equal(rpc[0][1].target_email,email);
+  assert.notEqual(rpc[0][1].digest_hex,token);
+  const ctx={params:Promise.resolve({token})};
+  const url="https://fixture.invalid/api/unsubscribe/one-click/"+token;
+  assert.equal((await click.GET(new Request(url),ctx)).status,303);
+  assert.equal((await click.POST(new Request(url,{method:"POST"}),ctx)).status,400);
+  assert.equal(rpc.length,1);
+  for(const body of [new URLSearchParams(),new FormData()]){
+    body.set("List-Unsubscribe","One-Click");
+    assert.equal((await click.POST(new Request(url,{method:"POST",body}),ctx)).status,200);
+  }
+  assert.equal((await request({token})).status,200);
+  assert.equal(rpc.length,4);
+  for(const entry of rpc.slice(1))assert.deepEqual(entry,["confirm_optout",{confirmation:token}]);
+});
+
+test("unknown addresses receive no email and invalid or expired links never confirm",async t=>{
+  const {request,rpc}=await optoutFixture(t,false);
+  assert.equal((await request({email})).status,200);
+  assert.equal(letters.length,0);
+  assert.equal((await request({token:"broken"})).status,400);
+  assert.equal((await request({token:"a".repeat(64)})).status,400);
+  assert.equal(rpc.length,2);
+});
+for (const failure of ["store","mail"]) test("unsubscribe reports "+failure+" failure",async t=>{
+  const {request}=await optoutFixture(t,failure==="store"?"error":true,"reject");
+  assert.equal((await request({email})).status,503);
+  assert.equal(letters.length,failure==="store"?0:1);
+  if(failure==="store") assert.equal((await request({token:"c".repeat(64)})).status,503);
+});
