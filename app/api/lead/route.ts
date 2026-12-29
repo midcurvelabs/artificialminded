@@ -11,7 +11,8 @@ import {
   SPRINT_CONSENT_VERSION,
 } from "@/lib/consent";
 import { CONTACT_EMAIL } from "@/lib/site";
-import { saveLead } from "@/lib/store";
+import { makeOptout } from "@/lib/unsubscribe";
+import { PRIVATE_STORE, saveLead } from "@/lib/store";
 
 // POST /api/lead  body: { email, consent: true, result, answers, sourceUrl }
 // or, from the free guides hub: { email, consent: true, kind: "free", source, sourceUrl }
@@ -165,11 +166,14 @@ export async function POST(req: Request) {
       ? "<p>Your setup is mostly sound. Keep a scoreboard of follows and leads per post, 7 days after posting.</p>"
       : "<p>Both of your tracks tied. Your full result is on the page below.</p>";
   try {
+    const action = PRIVATE_STORE ? await makeOptout(email, base) : null;
+    if (PRIVATE_STORE && !action) throw new Error("Could not issue link");
     await sendMail(
       email,
       "Your Owner Test result",
       `${lines}<p><a href="${base}${resultPath}">See your result page</a></p>
-       <p>ArtificialMinded · <a href="${base}/delete-my-data">Delete my data</a></p>`,
+       <p>ArtificialMinded · <a href="${action?.link ?? base + "/unsubscribe"}">Unsubscribe</a> · <a href="${base}/delete-my-data">Delete my data</a></p>`,
+      undefined, action?.headers,
     );
   } catch {
     console.error("[lead:mail]");

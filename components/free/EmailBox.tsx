@@ -37,7 +37,7 @@ export default function EmailBox({ source, keyword, compact = false }: { source:
     return (
       <div className={`fr-email${compact ? " fr-email-compact" : ""}`}>
         <h2 className="fr-email-h">Signup saved.</h2>
-        <p>You can keep reading all the guides here.</p>
+        <p>You can keep reading all the guides here. <a href="/unsubscribe">Unsubscribe</a></p>
       </div>
     );
   }
@@ -45,7 +45,7 @@ export default function EmailBox({ source, keyword, compact = false }: { source:
   return (
     <form className={`fr-email${compact ? " fr-email-compact" : ""}`} onSubmit={submit}>
       {!compact && <h2 className="fr-email-h">Get new guides by email</h2>}
-      {!compact && <p>When a short adds a new section, you get it. Free. Unsubscribe anytime.</p>}
+      {!compact && <p>Get new guides and occasional notes. <a href="/unsubscribe">Unsubscribe anytime.</a></p>}
       <div className="fr-email-row">
         <input
           type="email"

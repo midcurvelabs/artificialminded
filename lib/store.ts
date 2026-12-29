@@ -136,3 +136,13 @@ export async function confirmDeletion(token: string): Promise<boolean> {
   await writeJsonl("deletion_requests.jsonl", reqs);
   return true;
 }
+
+export const PRIVATE_STORE = PRIVATE;
+export async function optoutOperation(operation: "issue_optout" | "confirm_optout", data: Record<string, string>) {
+  if (!PRIVATE) throw new Error("Unsubscribe unavailable");
+  const res = await requestStore("rpc/" + operation, { method: "POST", body: JSON.stringify(data) });
+  if (!res.ok) throw new Error("Unsubscribe failed");
+  const result: unknown = await res.json();
+  if (typeof result !== "boolean") throw new Error("Unsubscribe unconfirmed");
+  return result;
+}

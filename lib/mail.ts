@@ -3,7 +3,7 @@
 
 import { CONTACT_EMAIL } from "./site";
 
-export async function sendMail(to: string, subject: string, html: string, replyTo = CONTACT_EMAIL) {
+export async function sendMail(to: string, subject: string, html: string, replyTo = CONTACT_EMAIL, headers?: Record<string, string>) {
   const key = process.env.RESEND_API_KEY?.trim();
   if (!key) throw new Error("Mail unavailable");
   const res = await fetch("https://api.resend.com/emails", {
@@ -17,6 +17,7 @@ export async function sendMail(to: string, subject: string, html: string, replyT
       to,
       subject,
       html,
+      headers,
     }),
   });
   if (!res.ok || !(await res.json())?.id) throw new Error("Mail acceptance unconfirmed");

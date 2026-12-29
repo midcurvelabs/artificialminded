@@ -1,82 +1,46 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CONTACT_EMAIL, ENTITY } from "@/lib/site";
-import { PlaceholderInline } from "@/components/site/Placeholder";
-
-// From the vault template 02_projects/_audits/2026-05-27-email-gdpr-compliance/templates/privacy-policy.template.md,
-// cut down to what this site actually does: the Owner Test, its email capture, and anonymous page events.
 
 export const metadata: Metadata = { title: "Privacy" };
-const UPDATED = "29 October 2026";
 
 export default function PrivacyPage() {
+  const contact = <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>;
   return (
     <div className="am-shell">
       <article className="am-legal">
-        <div className="am-label">Last updated {UPDATED}</div>
+        <div className="am-label">Last updated 29 December 2026</div>
         <h1>Privacy</h1>
-        <p>This policy explains how ArtificialMinded collects, uses and protects your personal data when you use artificialminded.com. We process data under the EU General Data Protection Regulation (GDPR) and the ePrivacy Directive.</p>
+        <p>{ENTITY.name}, trading as ArtificialMinded in Bulgaria (VAT {ENTITY.vat}), is responsible for your data. Contact us at {contact}.</p>
+        <p>You can read every guide and see your Owner Test result without giving us your email.</p>
+        <p><Link href="/unsubscribe">Unsubscribe from updates</Link> · <Link href="/delete-my-data">Delete my data</Link></p>
 
-        <h2>1. Who we are</h2>
+        <h2>What happens when you use the site</h2>
         <ul>
-          <li><b>Controller:</b> {ENTITY.name}, trading as ArtificialMinded. VAT {ENTITY.vat}.</li>
-          <li><b>Postal address:</b> {ENTITY.address ?? <PlaceholderInline>registered address</PlaceholderInline>}</li>
-          <li><b>Privacy contact:</b> <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>. We have no formal DPO; we are below the Art. 37 threshold.</li>
+          <li><b>Sprint enquiries.</b> With your permission, we use your name, email, agency, team size, preferred format, language and any notes to reply and discuss your request. A Sprint enquiry never signs you up for updates.</li>
+          <li><b>Free guides.</b> If you sign up, we keep your email and which guide you signed up from to send new guides from Rik and occasional ArtificialMinded notes.</li>
+          <li><b>Owner Test.</b> If you ask for email, we save your answers, result and address to send the result and occasional notes. You can skip email and see your result immediately.</li>
+          <li><b>Consent.</b> We record the wording you accepted, its version, date, time, source page, IP address and browser information to document your choice.</li>
         </ul>
+        <p>We rely on your consent for these forms and emails. You can withdraw it at any time without affecting earlier processing. We use our legitimate interest in running a reliable site to handle technical logs and prevent abuse. We keep records needed to meet legal obligations, including consent and rights requests.</p>
 
-        <h2>2. What we collect</h2>
-        <div className="am-table-scroll">
-          <table>
-            <thead><tr><th>Data</th><th>When</th><th>Why</th></tr></thead>
-            <tbody>
-              <tr><td>Your Owner Test answers</td><td>Only if you send them with your email</td><td>To send your result and prepare a call</td></tr>
-              <tr><td>Email address</td><td>When you ask for your result by email</td><td>To send the result and, with your consent, occasional notes</td></tr>
-              <tr><td>Consent record: the exact text you agreed to, its version, time, page, IP address and browser string</td><td>With your email</td><td>To prove consent (GDPR Art. 7(1))</td></tr>
-              <tr><td>Anonymous page events (page viewed, test started, question reached, result type, campaign tags)</td><td>On guide pages and the test</td><td>To see which guides and questions help. No cookies, no profiles</td></tr>
-            </tbody>
-          </table>
-        </div>
-        <p>You can take the test without giving an email. Answers you do not send stay in your browser.</p>
+        <h2>Who handles your information</h2>
+        <p>Vercel hosts the site and processes form submissions. We store enquiries, signups and privacy requests in our own PostgreSQL database on a Hetzner server in Helsinki, Finland.</p>
+        <p>Resend delivers results, privacy links and internal enquiry alerts. Cloudflare routes incoming mail and Google hosts our inbox. If you book, Cal.com processes your booking details. Playing an embedded guide video connects your browser to YouTube.</p>
+        <p>Some providers may process information outside the European Economic Area, including in the US. Contact us for details about international transfers, applicable safeguards and how to obtain a copy.</p>
 
-        <h2>3. Lawful bases (GDPR Art. 6)</h2>
-        <ul>
-          <li><b>Sending your result and occasional notes:</b> your consent, Art. 6(1)(a). You can withdraw it at any time.</li>
-          <li><b>Anonymous page events, security and abuse prevention:</b> legitimate interest, Art. 6(1)(f). Low risk, no tracking across sites.</li>
-          <li><b>Invoices and accounting if you become a client:</b> legal obligation, Art. 6(1)(c).</li>
-        </ul>
+        <h2>Stopping email and removing records</h2>
+        <p><Link href="/unsubscribe">Unsubscribe</Link> to stop all guide updates and occasional notes for your address. Confirming takes effect immediately. We can still reply to enquiries and send results or privacy links you request.</p>
+        <p>We keep signup records while you subscribe. After you unsubscribe we keep your consent and withdrawal history to document your choice. We keep enquiries and correspondence while handling your request and for any related follow-up or dispute.</p>
+        <p><Link href="/delete-my-data">Request deletion</Link> to remove matching enquiries, test answers, signup records and consent history from the active database. The link expires after 24 hours. Your address remains in the request record so we can document how it was handled. This does not recall email or cancel bookings. Contact us to review those records separately.</p>
+        <p>Encrypted database backups rotate through 14 daily slots. Older copies can remain on an offline device until it reconnects and the slots are replaced. We keep invoices for the period required by accounting law.</p>
 
-        <h2>4. Who processes data for us</h2>
-        <div className="am-table-scroll">
-          <table>
-            <thead><tr><th>Processor</th><th>Purpose</th><th>Location and transfer basis</th></tr></thead>
-            <tbody>
-              <tr><td>Vercel</td><td>Hosting</td><td>US, EU-US Data Privacy Framework and SCCs</td></tr>
-              <tr><td>Supabase</td><td>Database for emails and consent records</td><td>Region <PlaceholderInline>EU region to confirm</PlaceholderInline>, DPF and SCCs</td></tr>
-              <tr><td>Resend</td><td>Sending your result and confirmation emails</td><td>US, DPF and SCCs</td></tr>
-              <tr><td>PostHog</td><td>Anonymous page events</td><td>EU (Frankfurt)</td></tr>
-              <tr><td>Cal.com</td><td>Booking a call</td><td>EU or US, DPF and SCCs</td></tr>
-            </tbody>
-          </table>
-        </div>
+        <h2>Your browser</h2>
+        <p>We use session storage for a visit ID and campaign details. Some guides remember checklist progress in local storage until you clear it. Your browser sends page and interaction events to our site. The analytics relay currently discards them. Hosting providers may keep technical logs.</p>
 
-        <h2>5. How long we keep it</h2>
-        <ul>
-          <li>Email, answers and consent record: until you unsubscribe or ask for deletion. After an unsubscribe, the entry is deleted within 30 days, except a hashed suppression entry so we never email you again.</li>
-          <li>Server logs: up to 90 days.</li>
-          <li>Invoices: as long as accounting law requires.</li>
-        </ul>
-
-        <h2>6. Your rights (GDPR Art. 15 to 22)</h2>
-        <p>You can ask to see, correct, delete, restrict or port your data, object to processing, and withdraw consent at any time without affecting earlier processing. Delete everything yourself at <Link href="/delete-my-data">/delete-my-data</Link>, or email <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>. We answer within 30 days (Art. 12(3)). You can also complain to your national data protection authority; in Bulgaria that is the Commission for Personal Data Protection.</p>
-
-        <h2>7. Cookies</h2>
-        <p>This site sets no cookies. Guide pages and the test keep a random visit id in your browser&apos;s session storage, which is cleared when you close the tab.</p>
-
-        <h2>8. Children</h2>
-        <p>This site is not meant for anyone under 16. If a child has sent us data, contact us and we will delete it.</p>
-
-        <h2>9. Changes</h2>
-        <p>We will email people on our list about material changes at least 30 days before they apply. The date at the top shows the latest change.</p>
+        <h2>Your rights</h2>
+        <p>Email {contact} to ask for access, correction, erasure, restriction or a portable copy of your data, to object to processing or to withdraw consent. You can complain to your local data protection authority or Bulgaria’s Commission for Personal Data Protection.</p>
+        <p>This site is intended for people aged 16 and over. If a child has sent us information, please contact us.</p>
       </article>
     </div>
   );

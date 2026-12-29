@@ -11,6 +11,7 @@ export default function SiteFooter() {
         <nav aria-label="Legal">
           <Link href="/privacy">Privacy</Link>
           <Link href="/terms">Terms</Link>
+          <Link href="/unsubscribe">Unsubscribe</Link>
           <Link href="/delete-my-data">Delete my data</Link>
         </nav>
       </div>
