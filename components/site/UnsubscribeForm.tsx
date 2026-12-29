@@ -8,12 +8,18 @@ export default function UnsubscribeForm() {
   const [state, setState] = useState<"idle" | "busy" | "sent" | "done">("idle");
   const [error, setError] = useState("");
   useEffect(() => {
-    const value = new URLSearchParams(location.hash.slice(1)).get("confirm");
-    if (value) {
-      history.replaceState(history.state, "", location.pathname);
-      if (/^[a-f0-9]{64}$/.test(value)) setToken(value);
-      else setError("That link is invalid. Request a new one below.");
+    function readLink() {
+      if (location.hash) { setState("idle"); setError(""); setToken(""); }
+      const value = new URLSearchParams(location.hash.slice(1)).get("confirm");
+      if (value) {
+        history.replaceState(history.state, "", location.pathname);
+        if (/^[a-f0-9]{64}$/.test(value)) setToken(value);
+        else setError("That link is invalid. Request a new one below.");
+      }
     }
+    readLink();
+    window.addEventListener("hashchange", readLink);
+    return () => window.removeEventListener("hashchange", readLink);
   }, []);
 
   async function submit(e: React.FormEvent) {
