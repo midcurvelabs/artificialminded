@@ -10,6 +10,7 @@ delete process.env.AM_STORE_URL;
 delete process.env.AM_STORE_TOKEN;
 delete process.env.POSTHOG_KEY;
 delete process.env.MAIL_FROM;
+process.env.AM_NOTIFY_TO = "notify@example.invalid";
 delete process.env.NEXT_PUBLIC_SPRINT_CAL_URL;
 
 // Resolve the same TypeScript aliases as Next. Re-evaluate the server config for each fixture.
@@ -30,7 +31,7 @@ const free = { kind: "free", source: "free/claude-code-skills" };
 const owner = { result: "fine", answers: { q1: 0, q2: 1 } };
 const flows = [sprint, free, owner, null]; // null = deletion request
 
-let calls, rows, logs, disk;
+let calls, rows, logs, disk, letters;
 afterEach(() => {
   assert.equal(disk, 0);
   assert.ok(logs.every(args => args.length === 1 && /^\[[a-z:/-]+\]$/.test(args[0])), "unexpected log payload");
@@ -40,7 +41,7 @@ async function fixture(t, { url = true, key = true, mail = "ok", db = "ok" } = {
   process.env.SUPABASE_URL = url ? "https://db.invalid" : "";
   process.env.SUPABASE_SERVICE_ROLE_KEY = key ? "fixture" : " ";
   process.env.RESEND_API_KEY = mail === "missing" ? "" : "fixture";
-  calls = []; rows = []; logs = []; disk = 0;
+  calls = []; rows = []; logs = []; letters = []; disk = 0;
   for (const method of ["error", "log", "warn"]) t.mock.method(console, method, (...args) => logs.push(args));
   for (const method of ["readFile", "mkdir", "writeFile"]) {
     const original = fs[method];
@@ -57,6 +58,7 @@ async function fixture(t, { url = true, key = true, mail = "ok", db = "ok" } = {
     const method = init.method || "GET";
     calls.push(method + " " + pathname);
     if (origin === "https://api.resend.com") {
+      letters.push(JSON.parse(init.body));
       if (mail === "throw") throw Error(email);
       if (mail === "reject") return new Response(null, { status: 403 });
       return Response.json(mail === "ok" ? { id: "fixture" } : {});
@@ -203,4 +205,19 @@ test("partial or non-HTTPS private settings never fall through to Supabase", asy
   assert.deepEqual(calls,[]);
   delete process.env.AM_STORE_URL;
   delete process.env.AM_STORE_TOKEN;
+});
+
+test("Sprint alerts route directly and deletion links require explicit POST", async t => {
+  const {post} = await fixture(t);
+  await post(sprint);
+  await post(owner);
+  await post(null);
+  assert.equal(letters[0].to,"notify@example.invalid");
+  assert.equal(letters[0].reply_to,email);
+  for (const msg of letters.slice(1)) {
+    assert.equal(msg.to,email);
+    assert.equal(msg.reply_to,"hello@artificialminded.com");
+  }
+  assert.ok(letters[2].html.includes("/delete-my-data#confirm="));
+  assert.ok(!letters[2].html.includes("?token="));
 });

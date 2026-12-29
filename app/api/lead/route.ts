@@ -105,7 +105,7 @@ export async function POST(req: Request) {
     try {
       const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c] || c));
       await sendMail(
-        CONTACT_EMAIL,
+        process.env.AM_NOTIFY_TO?.trim() || CONTACT_EMAIL,
         `AI Sprint request: ${agency} (${name})`,
         `<p><strong>Name:</strong> ${esc(name)}</p>
          <p><strong>Email:</strong> ${esc(email)}</p>
@@ -114,6 +114,7 @@ export async function POST(req: Request) {
          <p><strong>Format:</strong> ${esc(format)}</p>
          <p><strong>Bottleneck:</strong> ${esc(bottleneck || "n/a")}</p>
          <p><strong>Lang:</strong> ${lang}</p>`,
+        email,
       );
     } catch {
       console.error("[lead:sprint:mail]");
