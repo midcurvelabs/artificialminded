@@ -8,6 +8,8 @@ no_prompt: true
 added: 2026-12-27
 checked: 2026-12-27
 related: lf39-editing-styles, lf24-motion-repos-blind-test, 159-v2-video-version-history
+video: 0ZGVXjfhuDM
+video_title: 12 Free Tools That Make Claude INSANE at Video Editing
 ---
 
 I cut this video from 28:20 to 6:20. For a first pass on your own footage, try [my silence settings](#lf31-free-video-tools-04-auto-editor-01-27) on a copy of one clip. Then listen to the first cut. Can you still hear the start of the next word?
